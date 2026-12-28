@@ -1,4 +1,4 @@
-Antesight 1.0.0
+Antesight 1.0.1
 A reinforcement learning model for Balatro that gives decision advice in the game or plays automatically.
 
 Requirements: Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. Neither Python nor a dedicated graphics card is needed.
@@ -29,7 +29,7 @@ The search mode can be changed at any time:
    No search     85.5% (131,072 runs, longest streak 61)        immediate
    Key moments   91.9% (8,192 runs, longest streak 86)          searches only while the outcome is open
    Everywhere    95.9% (4,096 runs, longest streak 99)          about 1–4 seconds per decision on average
-   Deep          97.5% (1,004 runs, longest streak 94)          1–2 minutes on average, up to 7 minutes per decision
+   Deep          97.4% (1,024 runs, longest streak 144)          1–2 minutes on average, up to 7 minutes per decision
 
 The first use needs about half a minute to load. A run with the deep search usually takes several hours. In both advice modes, search is used for decisions inside blinds only.
 By default, a run taken over by the model does not count towards the profile. This can be changed in Mods > Antesight > Config.

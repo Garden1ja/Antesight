@@ -15,9 +15,9 @@ The project provides a mod that can be installed directly. It offers real-time d
 | No search | **85.5%** | 131,072 | 61 | immediate |
 | Key moments | **91.9%** | 8,192 | 86 | searches only while the outcome is open |
 | Everywhere | **95.9%** | 4,096 | 99 | about 1–4 seconds on average (8-core CPU) |
-| Deep | **97.5%** | 1,004 | 94 | 1–2 minutes on average, up to 7 minutes (8-core CPU) |
+| Deep | **97.4%** | 1,024 | 144 | 1–2 minutes on average, up to 7 minutes (8-core CPU) |
 
-Test conditions: Blue Deck, Gold Stake, in the simulator; seeds were not selected, and each seed was played once. Longest streaks are counted in the order in which the runs were played. The deep search was tested on 1,024 runs, 20 of which are unfinished and not counted; a run with the deep search usually takes several hours.
+Test conditions: Blue Deck, Gold Stake, in the simulator; seeds were not selected, and each seed was played once. Longest streaks are counted in the order in which the runs were played, for the deep search in the order of the seeds. A run with the deep search usually takes several hours. Since 1.0.1 the deep search computes less when there are more than 10 cards in hand; the test used the settings of 1.0.0.
 
 ## Installation
 
@@ -26,7 +26,7 @@ Test conditions: Blue Deck, Gold Stake, in the simulator; seeds were not selecte
 1. Install the mod loader environment:
    - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases): download the Windows version and place `version.dll` in the folder of `Balatro.exe`.
    - [Steamodded](https://github.com/Steamodded/smods): download and unzip it, and place the whole folder in `%AppData%\Balatro\Mods`.
-2. Download `Antesight-1.0.0-windows.zip` from the Releases page, unzip it, and place the `Antesight` folder in `%AppData%\Balatro\Mods`. Alternatively, run `1-install.bat` in that folder, which checks the dependencies above and copies the files.
+2. Download `Antesight-1.0.1-windows.zip` from the Releases page, unzip it, and place the `Antesight` folder in `%AppData%\Balatro\Mods`. Alternatively, run `1-install.bat` in that folder, which checks the dependencies above and copies the files.
 3. Start the game and press Esc during a run. The modes are listed under Antesight at the bottom of the menu.
 
 ## Usage

@@ -9,5 +9,5 @@ s1/ckpts/ckpt_final.pt --head heads155/head_s1m.pt
 --halving "32:4 64:2 192:2" --halving-in "32:6 64:3 192:2" --settle "1 1 2 0.05 384,768" --last "4 16:32 64:8 192:4 768:2;settle=;every=300;aims=150"
 --second "0.985 400 16:24 32:8 128:3 192:2;SELL_CONS,REROLL_BOSS;aim,order"
 --danger "0.955;halving=64:4 128:2 192:2;halving-in=16:24 32:8 128:3 192:2;settle=1 0.18 2 0.05 384,768,1536;every=300;far=0 8 256:4,512:3,1024:2,2048~3 0,0.5,0.5!1.5,1;far-in=0 6 256:3,512:2,1024~3 0,1!1.5,1|0.985;halving-in=16:24 32:8 128:3 192:2;settle-in=1 0.18 2 0.05 384,768,1536;every=300;far=0 5 256:3,256:2,512~3 0,0.5,0.5!1.5,1"
---plan "500 32 36 0.003 3 3 0 0.997;0:32 64:128 16:512 8:2000;worlds=16:6 32:3 96:2;ante=2;again=0 4 256:3,256:2,512~3 0.5,0.5!1,1,1"
+--plan "500 32 36 0.003 3 3 0 0.997;0:32 64:128 16:512 8:2000;worlds=16:6 32:3 96:2;ante=2;hand=10;again=0 4 256:3,256:2,512~3 0.5,0.5!1,1,1"
 --small m578/ckpts/ckpt_final.pt --small-from 3 --voter m578/ckpts/ckpt_final.pt --voter-where in
