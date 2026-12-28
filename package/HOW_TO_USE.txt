@@ -1,0 +1,67 @@
+Antesight 1.0.0
+A reinforcement learning model for Balatro that gives decision advice in the game or plays automatically.
+
+Requirements: Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. Neither Python nor a dedicated graphics card is needed.
+
+
+1. Installation
+
+1. Install the mod loader environment (skip what is already installed):
+   Lovely       https://github.com/ethangreen-dev/lovely-injector/releases
+                Download the Windows version and place its version.dll in the folder of Balatro.exe.
+   Steamodded   https://github.com/Steamodded/smods
+                Download and unzip it, and place the whole folder in %AppData%\Balatro\Mods.
+2. Place the Antesight folder in %AppData%\Balatro\Mods and start the game.
+   Alternatively, run 1-install.bat, which checks the dependencies above and copies the files.
+
+
+2. Use in the game
+
+Press Esc during a run. Antesight is at the bottom of the menu.
+
+   Full advice      marks the recommended action at every decision; the player acts
+   Outside blinds   advice in shops, booster packs and blind selection only, not while hands are played
+   Auto-play        the model takes over the run; choose "Off" to take it back
+
+The search mode can be changed at any time:
+
+                 Win rate (Blue Deck, Gold Stake)               Time
+   No search     85.5% (131,072 runs, longest streak 61)        immediate
+   Key moments   91.9% (8,192 runs, longest streak 86)          searches only while the outcome is open
+   Everywhere    95.9% (4,096 runs, longest streak 99)          about 1–4 seconds per decision on average
+   Deep          97.5% (1,004 runs, longest streak 94)          1–2 minutes on average, up to 7 minutes per decision
+
+The first use needs about half a minute to load. A run with the deep search usually takes several hours. In both advice modes, search is used for decisions inside blinds only.
+By default, a run taken over by the model does not count towards the profile. This can be changed in Mods > Antesight > Config.
+
+
+3. Further programs
+
+   2-replay-223.bat   replays all runs of the 223-win streak step by step in the local game, starting from any run
+   3-new-games.bat    plays consecutive new runs on random seeds, with a configurable number of runs, speed and search mode
+
+They begin when the game is at the main menu and stop when the console window or the game is closed. These runs do not affect the save.
+
+
+4. Memory use
+
+   No search about 1 GB, key moments about 6 GB, everywhere about 7 GB, deep about 8–20 GB. If less memory is available, the number of parallel processes is
+   reduced automatically and decisions take longer.
+
+
+5. Troubleshooting
+
+   - Antesight is missing from the menu: Lovely or Steamodded is not installed correctly. Run 1-install.bat to see the result of the check.
+   - "Starting" is shown for a long time: look at the window named Antesight bot in the taskbar.
+   - To uninstall, delete the Antesight folder in the Mods folder.
+   - A record of every run is kept in the logs folder.
+   - Only the original cards and rules are supported. If another mod changes them, the program stops acting.
+
+
+6. License
+
+   The program code is based on the open-source project AnteZero by namecallfilter (MIT License, see the licenses folder).
+   The model weights are covered by a separate license (MODEL_LICENSE.md): personal use, research, evaluation and content creation are
+   permitted. Without permission, the model may not be republished under another name, and may not be used to distil, imitate or initialise
+   other models.
+   Antesight is an unofficial project and is not affiliated with LocalThunk or Playstack.

@@ -1,0 +1,13 @@
+# The deep search: stronger than the search everywhere and many times slower. Read by antezero_agent.bot --deep (ours/strongest.py).
+s1/ckpts/ckpt_final.pt --head heads155/head_s1m.pt
+--int8 1 --bf16 0 --know 1 --inner 2 --k1 32 --k2 96 --z 0 --gain 0 --gain-in 0.00001 --rich 160 --use 1 --alts-in 8 --pmin-in 0.002 --add verbs,most,plan
+--more SELECT_BLIND,SKIP_BLIND,REROLL,OPEN,END_SHOP,BUY,BUY_USE,REDEEM,PICK,SKIP_PACK,USE_CONS
+--stages "8:60 8:20 16:1" --sure 0.9965,0.9965,0.995 --sure-more "48 0.99"
+--lift "1.372 1.277 0 0" --saves "0.8 1 1 0.85 0.7 0.7 0.65" --sell "8 0.04"
+--also u3/ckpts/ckpt_final.pt+heads155/head_u3m.pt --also-share 0.3
+--retry "other u3/ckpts/ckpt_final.pt tQ/ckpts/ckpt_final.pt drawn;1.2 0.058 0.163 0.03 0.14;1.317 0.141 0.026 0.084 0.047;1 0.996 0.847 0.87 0.949;1 0.787 0.933"
+--halving "32:4 64:2 192:2" --halving-in "32:6 64:3 192:2" --settle "1 1 2 0.05 384,768" --last "4 16:32 64:8 192:4 768:2;settle=;every=300;aims=150"
+--second "0.985 400 16:24 32:8 128:3 192:2;SELL_CONS,REROLL_BOSS;aim,order"
+--danger "0.955;halving=64:4 128:2 192:2;halving-in=16:24 32:8 128:3 192:2;settle=1 0.18 2 0.05 384,768,1536;every=300;far=0 8 256:4,512:3,1024:2,2048~3 0,0.5,0.5!1.5,1;far-in=0 6 256:3,512:2,1024~3 0,1!1.5,1|0.985;halving-in=16:24 32:8 128:3 192:2;settle-in=1 0.18 2 0.05 384,768,1536;every=300;far=0 5 256:3,256:2,512~3 0,0.5,0.5!1.5,1"
+--plan "500 32 36 0.003 3 3 0 0.997;0:32 64:128 16:512 8:2000;worlds=16:6 32:3 96:2;ante=2;again=0 4 256:3,256:2,512~3 0.5,0.5!1,1,1"
+--small m578/ckpts/ckpt_final.pt --small-from 3 --voter m578/ckpts/ckpt_final.pt --voter-where in

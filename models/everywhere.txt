@@ -1,0 +1,10 @@
+# The search everywhere: the version that won 223 runs in a row. Read by antezero_agent.bot --best (ours/strongest.py).
+s1/ckpts/ckpt_final.pt --head win_head_s1.pt
+--int8 1 --bf16 0 --know 1 --inner 2 --k1 32 --k2 96 --z 0 --gain 0 --gain-in 0.00001 --rich 160 --use 1 --alts-in 8 --pmin-in 0.002 --add verbs,most,plan
+--more SELECT_BLIND,SKIP_BLIND,REROLL,OPEN,END_SHOP,BUY,BUY_USE,REDEEM,PICK,SKIP_PACK,USE_CONS
+--stages "8:60 8:20 16:1" --sure 0.9965,0.9965,0.995
+--lift "1.372 1.277 0 0" --saves "0.55 1 1 0.85 0.7 0.7 0.65" --sell "8 0.04"
+--halving "32:4 64:2 192:2" --halving-in "32:6 64:3 192:2" --settle "1 1 2 0.05 384,768" --last "4 64:8 192:4 768:2;settle="
+--danger "0.955;halving=64:4 128:2 192:2;halving-in=16:24 32:8 128:3 192:2;settle=1 0.18 2 0.05 384,768,1536;every=300"
+--plan "500 32 36 0.003 3 3 0 0.997;0:32 64:128 16:512 8:2000;worlds=16:6 32:3 96:2;ante=2"
+--small w7b/ckpts/ckpt_final.pt --small-from 3 --voter w7b/ckpts/ckpt_final.pt --voter-where in
