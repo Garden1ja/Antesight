@@ -23,7 +23,7 @@ All tests were run in the simulator on Blue Deck, Gold Stake. Seeds were not scr
 
 **Requirements:** Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. The download is about 510 MB, and installing needs about 2.5 GB of free disk space.
 
-**Memory:** about 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments), 0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer. We recommend 16 GB or more for search, and No search with 8 GB.
+**Memory:** about 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments), 0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer. If even one process cannot start, it uses a lower search level, says so at the top of the game, and tries again after about 10 minutes or when you choose another level. We recommend 16 GB or more for search, and No search with 8 GB.
 
 **Game version:** only 1.0.1o is supported. Steam is [reported](https://windowsforum.com/news/balatro-1-1-steam-1-0-branch-preserves-legacy-mods.444608/) to keep a selectable 1.0 branch once 1.1 is released.
 

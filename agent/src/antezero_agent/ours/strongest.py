@@ -40,6 +40,7 @@ class Strongest:
         self.a, self.procs, self.room, self.mine, self.stages = SP.settings(words(file)), procs, room, None, ()
         self.folder = Path(file).resolve().parent
         self.full, self.running = procs, (0, 0)   # (the processes it should have; those it has, and should have)
+        self.lack = 0.0   # until then (time.monotonic) it is not asked: there was no memory for it
         nets = len({name for w in words(file) for name in re.findall(r"[^\s+;]+ckpt[^\s+;]*\.pt", w)})
         self.memory = 0.25 + 0.24 * nets, 0.6 + 0.33 * nets   # (GB of a process, measured with two networks and with four)
         self.a.check = self.a.helpers = 0   # (there is no script to check, and the helpers are started here)
@@ -88,14 +89,16 @@ class Strongest:
                     env.loaded = SP.Loaded(loaded)
                     return SP.search(env, _single_inputs(env, torch.device("cpu")), seed, t, -1, n)
             except (MemoryError, OSError, RuntimeError) as e:
+                n = self.procs
                 self.close()
-                if self.procs == 1 or not SP.no_memory(e):
+                if n == 1 or not SP.no_memory(e):
                     raise
-                self.procs //= 2
+                self.procs = n // 2
                 print(f"the search ended ({str(e) or type(e).__name__}); {self.procs} processes go on", flush=True)
 
     def close(self):
-        """Ends the processes; the next question starts them anew."""
+        """Ends the processes; the next question starts them anew, as many as it should have."""
+        self.procs = self.full
         if self.mine and self.mine.get("helpers") is not None:
             self.mine["helpers"].close()
         self.mine = None

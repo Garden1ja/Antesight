@@ -603,6 +603,8 @@ local function title(show)
   return table.concat(out, '   ')
 end
 
+local NO_ROOM = 'no memory for the chosen search: a smaller one goes on'   -- (Pilot.notice in antezero_agent/bot.py)
+
 function B.tick()
   if not B.run then return end
   if paused() then -- the agent may be waiting in an action the menu holds
@@ -627,7 +629,7 @@ function B.tick()
   elseif paused() then line = A.own('paused (close the menu to go on)')
   elseif not B.last then line = A.own(B.status or '')
   elseif B.thinking and now() - B.thinking > 0.7 then line = B.last .. '   ' .. A.own('thinking...') .. (B.notice and '   ' .. A.own(B.notice) or '')
-  else line = B.last end
+  else line = B.last .. (B.notice == NO_ROOM and '   ' .. A.own(NO_ROOM) or '') end   -- (such a search answers at once)
   if B.show then
     rows = {{{title(B.show), 'TEXT_LIGHT'}}, {{line == '' and ' ' or line, 'TEXT_LIGHT'}}}
     line = rows[1][1][1] .. '\n' .. line

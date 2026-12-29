@@ -94,6 +94,7 @@ GUARDS = ("odds", "short", "none")
 SEARCHES = ("deep", "best", "all", "key", "blind", "none")
 STRONGEST = ("best", "deep")   # those of ours.strongest
 WIDE = ("all", "key")    # those of ours/shop_play.py, which need the win head
+AGAIN = 600.0   # seconds until a search that had no memory is tried again
 KEY = "0.97,0.9,0.95"    # shop_play's --sure for the search `key` (docs/03 section 70)
 
 
@@ -139,6 +140,7 @@ class Everywhere:
 
     def __init__(self, *args):
         self.args, self.workers = args, None
+        self.lack = 0.0   # (as that of ours.strongest.Strongest)
 
     @property
     def running(self) -> tuple[int, int]:
@@ -200,6 +202,7 @@ class Pilot:
         self.then = None       # (for it) what a joker was sold for: the next decision
         self.counted = False   # (for it) the decision, on the last hand of a blind, was made in worlds that some candidate beats
         self.ready = False   # whether the searches' worlds and settings are this pilot's
+        self.wanted = search   # the search the player chose; `search` is a smaller one while there is no memory for it
         self.set_search(search)
 
     @property
@@ -208,21 +211,45 @@ class Pilot:
         return self.strong.get(self.search)
 
     def notice(self) -> dict:
-        """For az_bot: what the strip adds while it thinks, if the memory has room for less than half of the search's processes."""
+        """For az_bot: what the strip adds if there is no memory for the search that is chosen, or, while it thinks, if there is room
+        for less than half of its processes."""
+        if self.short():
+            return {"notice": "no memory for the chosen search: a smaller one goes on"}
         s = self.best or (self.workers if self.search in WIDE else None)
         n, all_ = getattr(s, "running", (0, 0))
         return {"notice": f"little memory: {n} of {all_} search processes, so it is slow"} if 2 * n < all_ else {}
 
+    def has(self, search) -> bool:
+        """Whether it can search so: it has what that takes, and there was memory for it when it was last tried."""
+        s = self.strong.get(search) if search in STRONGEST else self.workers
+        return s is not None and time.monotonic() >= getattr(s, "lack", 0.0)
+
+    def short(self) -> bool:
+        """Whether a smaller search than the chosen one goes on for want of memory."""
+        s = self.strong.get(self.wanted) if self.wanted in STRONGEST else self.workers if self.wanted in WIDE else None
+        return s is not None and self.search != self.wanted
+
     def set_search(self, search) -> bool:
         """Searches so from the next decision on, as the player chose in the game; inside the blinds only if it cannot
-        everywhere. Returns whether this changes anything. (An older mod says True or False, which is no choice.)"""
+        everywhere. Returns whether this changes anything. (An older mod says True or False, which is no choice.)
+        A search there was no memory for is tried again when the player chooses anew, and after AGAIN seconds."""
         if search not in SEARCHES:
             return False
-        if search == "deep" and search not in self.strong:
+        if search != self.wanted:
+            self.wanted = search
+            for s in (*self.strong.values(), self.workers):
+                if s is not None:
+                    s.lack = 0.0
+        return self.settle()
+
+    def settle(self) -> bool:
+        """Takes the search the player chose, or the nearest one it can. Returns whether this changes anything."""
+        search = self.wanted
+        if search == "deep" and not self.has(search):
             search = "best"
-        if search == "best" and search not in self.strong:
-            search = "all"
-        if search in WIDE and self.workers is None:
+        if search == "best" and not self.has(search):
+            search = "key" if "best" in self.strong else "all"
+        if search in WIDE and not self.has(search):
             search = "blind"
         was, self.search = self.search, search
         if search not in ("none", *STRONGEST) and not self.ready:  # the worlds and the settings of docs/03 section 43
@@ -299,8 +326,8 @@ class Pilot:
                 if not shop_play.no_memory(e):
                     raise
                 print(f"no memory for the strongest search ({str(e) or type(e).__name__}); a smaller one goes on", flush=True)
-                self.strong.pop(self.search)
-                self.set_search("best" if self.search == "deep" else "key")
+                self.best.lack = time.monotonic() + AGAIN
+                self.settle()
                 return self.research(a, picks)
         if self.search in WIDE:
             try:
@@ -311,8 +338,8 @@ class Pilot:
                     raise
                 print(f"no memory for the search ({str(e) or type(e).__name__}); it goes on inside the blinds only", flush=True)
                 self.workers.close()
-                self.workers = None
-                self.set_search(self.search)
+                self.workers.lack = time.monotonic() + AGAIN
+                self.settle()
                 return self.research(a, picks)
             self.looked = rec
             return ((a, picks), None) if new is None else ((new[0], [c for c in new[1] if c >= 0]), rec)

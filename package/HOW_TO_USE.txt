@@ -54,6 +54,8 @@ They begin when the game is at the main menu and stop when the console window or
 
    About 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments),
    0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer.
+   If even one process cannot start, it uses a lower search level, says so at the top of the game, and tries again
+   after about 10 minutes or when you choose another level.
    With 8 GB of memory, we recommend No search.
 
 
