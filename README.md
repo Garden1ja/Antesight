@@ -30,7 +30,7 @@ Antesight 是面向《小丑牌》（Balatro）的强化学习模型，针对蓝
 1. 安装模组加载环境：
    - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases)：下载 `lovely-x86_64-pc-windows-msvc.zip`，将其中的 `winmm.dll` 置于 `Balatro.exe` 所在目录。从 0.9.0 或更早版本升级时，须先删除旧的 `version.dll`。如文件被杀毒软件拦截，确认下载自上述页面后，可将游戏目录加入排除项。
    - [Steamodded](https://github.com/Steamodded/smods/releases)：下载最新版本的 Source code (zip) 并解压，将直接包含 `version.lua` 的那一层文件夹置于 `%AppData%\Balatro\Mods`。没有 `Mods` 文件夹时请新建。
-2. 在 [Releases](https://github.com/Garden1ja/Antesight/releases) 页面下载 `Antesight-1.0.2-windows.zip` 并完整解压，将 `Antesight` 文件夹置于 `%AppData%\Balatro\Mods`。也可运行其中的 `1-install.bat`，该脚本会检查上述依赖并完成复制。
+2. 在 [Releases](https://github.com/Garden1ja/Antesight/releases) 页面下载 `Antesight-1.0.3-windows.zip` 并完整解压，将 `Antesight` 文件夹置于 `%AppData%\Balatro\Mods`。也可运行其中的 `1-install.bat`，该脚本会检查上述依赖并完成复制。
    - 请勿使用 Code 菜单中的 Download ZIP：其中不含运行程序与模型。
    - 安装包未作数字签名。Windows 提示“已保护你的电脑”时，请先核对 Releases 页面给出的 SHA-256，再选择“更多信息”→“仍要运行”。
    - 升级时请先关闭游戏，再运行新版的 `1-install.bat`；原有的 `logs` 会保留。

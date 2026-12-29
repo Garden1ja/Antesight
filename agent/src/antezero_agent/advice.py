@@ -313,9 +313,9 @@ class Adviser:
 
 
 @torch.no_grad()
-def advise_run(client, run: dict, pilot, log) -> str | None:
+def advise_run(client, run: dict, pilot, log, rested=lambda: None) -> str | None:
     """Advises in the turn `run` of the mod until the player ends it (None) or there is nothing more to say (the text
-    the game shows)."""
+    the game shows). rested: called again and again (bot.at_work's, for what auto-play left behind)."""
     adviser = Adviser(pilot, run)
     key, asked, done, silent, d = None, 0.0, None, False, 0   # silent: `done` is a state without advice
 
@@ -340,6 +340,7 @@ def advise_run(client, run: dict, pilot, log) -> str | None:
     blind_search._W["tick"] = tick
     try:
         while True:
+            rested()
             s = client.az_bot(run=run["id"], status="thinking...")
             if not ours(s):
                 return None

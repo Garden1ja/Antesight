@@ -95,6 +95,7 @@ SEARCHES = ("deep", "best", "all", "key", "blind", "none")
 STRONGEST = ("best", "deep")   # those of ours.strongest
 WIDE = ("all", "key")    # those of ours/shop_play.py, which need the win head
 AGAIN = 600.0   # seconds until a search that had no memory is tried again
+REST = 120.0   # seconds after its last turn at playing until the processes of the searches end and give their memory back
 KEY = "0.97,0.9,0.95"    # shop_play's --sure for the search `key` (docs/03 section 70)
 
 
@@ -252,6 +253,8 @@ class Pilot:
         if search in WIDE and not self.has(search):
             search = "blind"
         was, self.search = self.search, search
+        if search != was:
+            self.then = None   # (what another search sold a joker for is out of date by the time that one is back)
         if search not in ("none", *STRONGEST) and not self.ready:  # the worlds and the settings of docs/03 section 43
             self.ready = True
             if blind_search._W.get("kw") != self.kw:   # another checkpoint's
@@ -549,8 +552,8 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
                 log.write(search=pilot.search)
                 if pilot.search not in WIDE and pilot.workers is not None:
                     pilot.workers.close()
-                for name, strong in pilot.strong.items():
-                    if name != pilot.search:
+                for kind, strong in pilot.strong.items():
+                    if kind != pilot.search:
                         strong.close()
             if stale:
                 env.refresh()
@@ -745,7 +748,18 @@ def at_work(a) -> None:
              not a.once)
         return
     done, stop, misses, answered = None, None, 0, False
+    rest = None   # when the processes of the searches end, if the bot is not asked to play again before
+
+    def rested() -> None:
+        nonlocal rest
+        if rest and time.monotonic() > rest:
+            rest = None
+            for s in (*best.values(), workers):
+                if s is not None:
+                    s.close()
+
     while misses < 5:  # else the game closed
+        rested()
         try:
             if stop:  # sent until the game has it: it hands the run back
                 client.az_bot(run=done, stop=stop)
@@ -761,7 +775,7 @@ def at_work(a) -> None:
                              "" if advice else a.solo)
                 log.write(mode="advice") if advice else log.write(search=a.search)
                 try:
-                    end = advise_run(client, run, pilot(True), log) if advice else play_run(client, env, run, pilot(False), log)
+                    end = advise_run(client, run, pilot(True), log, rested) if advice else play_run(client, env, run, pilot(False), log)
                 except httpx.HTTPError as e:  # handed back once the game answers again
                     end = f"stopped: lost contact with the game ({type(e).__name__})"
                 except (Exception, SystemExit) as e:  # noqa: BLE001 - shown in the game and logged
@@ -772,6 +786,8 @@ def at_work(a) -> None:
                 log.write(end=end or "the player took the run back or left it")
                 log.close()
                 stop = end
+                if not advice:
+                    rest = time.monotonic() + REST
                 continue
         except httpx.HTTPError as e:
             misses += 1

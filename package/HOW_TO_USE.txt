@@ -1,4 +1,4 @@
-Antesight 1.0.2
+Antesight 1.0.3
 A reinforcement learning model for Balatro that recommends actions in the game or plays the run for you.
 
 Requirements: Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. Python is included, and no
@@ -64,7 +64,7 @@ They begin when the game is at the main menu and stop when the console window or
    - Antesight is missing from the menu: Lovely or Steamodded is not installed correctly. Run 1-install.bat to see the result of the check.
    - The program does not start, or stops: the reason is in the logs folder in the Antesight folder, and in the window named Antesight bot
      in the taskbar.
-   - "The program is missing": you downloaded the source code. Download Antesight-1.0.2-windows.zip from
+   - "The program is missing": you downloaded the source code. Download Antesight-1.0.3-windows.zip from
      https://github.com/Garden1ja/Antesight/releases.
    - Only version 1.0.1o of the game is supported. With another version, the program may stop or give wrong advice.
    - To uninstall, delete the Antesight folder in the Mods folder.

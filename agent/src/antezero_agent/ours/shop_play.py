@@ -1839,7 +1839,7 @@ def _worker_worlds(job):
 
 def no_memory(e) -> bool:
     """Whether a search ended with the error `e` for want of memory: a process that is killed says nothing itself."""
-    return (isinstance(e, (BrokenProcessPool, MemoryError)) or "memory" in str(e)
+    return (isinstance(e, (BrokenProcessPool, MemoryError)) or "memory" in str(e).lower()   # (a helper's: "MemoryError: ...")
             or getattr(e, "winerror", None) in (8, 14, 1450, 1455) or getattr(e, "errno", None) == errno.ENOMEM)
 
 
