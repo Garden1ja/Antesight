@@ -25,13 +25,14 @@ AZB.config = {
   quiet_frames = 3,
 }
 
--- Bridge session: the developer tools started the game with BalatroBot,
--- whose settings fix the timestep for the whole process, to play runs in
--- step with the simulator: saves are guarded, everything is unlocked from
--- the start, and the `smods_compat` shims below restore vanilla behaviour.
--- In any other session the mod leaves the game alone, but for what a bot
--- run (src/bot.lua) needs.
-function AZB.is_bridge() return BB_SETTINGS ~= nil end
+-- Bridge session: the developer tools (antezero_bridge.launch, which sets
+-- AZB_BRIDGE) started the game with BalatroBot, whose settings fix the
+-- timestep for the whole process, to play runs in step with the simulator:
+-- saves are guarded, everything is unlocked from the start, and the
+-- `smods_compat` shims below restore vanilla behaviour. In any other session,
+-- also one of a player who has BalatroBot, the mod leaves the game alone, but
+-- for what a bot run (src/bot.lua) needs.
+function AZB.is_bridge() return BB_SETTINGS ~= nil and env_flag("AZB_BRIDGE", false) end
 
 -- Whether the game is to go as the vanilla game and the simulator do from the
 -- run's seed: in a bridge session, and in a recorded run that is played again

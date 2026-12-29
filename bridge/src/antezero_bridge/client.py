@@ -75,7 +75,7 @@ class BridgeClient:
         # Extra seconds to wait for a settling call: in a watched bot run the
         # player's menus hold the game's settle waits for as long as they stay open.
         self.patience = 0.0
-        self._http = httpx.Client(timeout=timeout)
+        self._http = httpx.Client(timeout=timeout, trust_env=False)   # (this computer only: never through the system's proxy)
 
     @property
     def url(self) -> str:

@@ -106,6 +106,7 @@ class LaunchConfig:
 
     def env(self) -> dict[str, str]:
         e = {
+            "AZB_BRIDGE": "1",
             "AZB_ALLOW_SAVES": "1" if self.allow_saves else "0",
             "AZB_UNLOCK_ALL": "1" if self.unlock_all else "0",
             "AZB_ALLOW_EVAL": "1" if self.allow_eval else "0",

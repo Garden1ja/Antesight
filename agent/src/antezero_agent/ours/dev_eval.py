@@ -12,6 +12,7 @@ evaluation uses 900,000,000 + k: no overlap.
 """
 import argparse
 import json
+import os
 import time
 from pathlib import Path
 
@@ -31,11 +32,16 @@ PREVIEW_CARD = ("preview_gain", "preview_ratio", "preview_clear", "previewed")  
 PREVIEW_CTX = 7                                                                  # and the last ones of the round context
 
 
+def several(path):
+    """The paths that `path` joins by "+"; one that exists as it stands is that one, whatever its folders are called."""
+    return [str(path)] if os.path.exists(path) else str(path).split("+")
+
+
 def run_config(path):
     """config.json of the run that `path` (a run directory or a checkpoint inside it) belongs to. Of several paths joined
     by "+" (an ensemble, docs/03 section 50) the first one's, with every observation option (VIEW) one of them has."""
     cfgs = []
-    for one in str(path).split("+"):
+    for one in several(path):
         p = Path(one)
         d = next((d for d in (p, p.parent, p.parent.parent) if (d / "config.json").exists()), None)
         if d is None:
@@ -45,9 +51,9 @@ def run_config(path):
 
 
 def load_net(path, cfg, dev):
-    if "+" in str(path):  # several checkpoints: their mean policy
+    if len(several(path)) > 1:  # several checkpoints: their mean policy
         from .ensemble_eval import Ensemble
-        return Ensemble([member(p, cfg, dev) for p in str(path).split("+")])
+        return Ensemble([member(p, cfg, dev) for p in several(path)])
     env = BalatroVecEnv(1, threads=1, **env_kwargs(cfg))
     model, _ = models.load(path, env.groups, dev)
     model.len_buckets = cfg.get("len_buckets", 1)

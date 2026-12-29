@@ -5,7 +5,8 @@ with VNNI (Intel from 2019, AMD from Zen 4) and somewhat less than before on an 
 so this network only plays the worlds; the votes that choose the moves stay as they are.
 
 PyTorch has several engines for them, and which is the quickest depends on the CPU (only onednn uses AMX: section 70), so
-they are timed once; AZ_INT8 names one instead.
+they are timed once; AZ_INT8 names one instead. A CPU without AVX2 can be slower with all of them than without: there the
+network stays as it is ("float").
 """
 import copy
 import functools
@@ -20,6 +21,7 @@ import torch.nn.functional as F
 from ..models.layers import FastSelfAttention
 
 ENGINES = ("x86", "onednn", "fbgemm", "qnnpack")
+FLOAT, CLEARLY = "float", 0.8   # no 8-bit integers, if that takes at most so much of the quickest engine's time
 
 
 class _Attention(nn.Module):
@@ -45,35 +47,42 @@ def _dynamic(net, of, name):
         return torch.ao.quantization.quantize_dynamic(net, of, dtype=torch.qint8, inplace=True)
 
 
+def _time(m, x):
+    """The seconds of the quickest of some calls m(x)."""
+    times = []
+    with torch.no_grad():
+        for _ in range(12):
+            t = time.perf_counter()
+            m(x)
+            times.append(time.perf_counter() - t)
+    return min(times[2:])
+
+
 @functools.lru_cache(maxsize=None)
 def engine():
-    """The engine that is the quickest here at a product of the encoder's size (AZ_INT8: this one)."""
+    """The engine that is the quickest here at a product of the encoder's size, or FLOAT (AZ_INT8: this one)."""
     here = [e for e in ENGINES if e in torch.backends.quantized.supported_engines]
-    if (name := os.environ.get("AZ_INT8")) in here:
+    if (name := os.environ.get("AZ_INT8")) in (*here, FLOAT):
         return name
     if not here:
         raise RuntimeError("this PyTorch has no 8-bit integers")
     x, best = torch.randn(64 * 32, 384), {}
     for name in here:
         try:
-            m = _dynamic(nn.Sequential(nn.Linear(384, 1536)), {"0": torch.ao.quantization.default_dynamic_qconfig}, name)
-            with torch.no_grad():
-                times = []
-                for _ in range(12):
-                    t = time.perf_counter()
-                    m(x)
-                    times.append(time.perf_counter() - t)
-            best[name] = min(times[2:])
+            best[name] = _time(_dynamic(nn.Sequential(nn.Linear(384, 1536)), {"0": torch.ao.quantization.default_dynamic_qconfig}, name), x)
         except RuntimeError:   # (listed, but not for this CPU)
             continue
     if not best:
         raise RuntimeError("this PyTorch has no 8-bit integers for this CPU")
-    return min(best, key=best.get)
+    name = min(best, key=best.get)
+    return FLOAT if _time(nn.Linear(384, 1536), x) < CLEARLY * best[name] else name
 
 
 def int8(net):
-    """A copy of `net` (on the CPU) with the encoder's linear layers in 8-bit integers; `net` stays as it is."""
+    """A copy of `net` (on the CPU) with the encoder's linear layers in 8-bit integers (or, by engine(), without); `net` stays as it is."""
     net = copy.deepcopy(net).eval()
+    if engine() == FLOAT:
+        return net
     for m in list(net.modules()):
         for name, child in list(m.named_children()):
             if isinstance(child, FastSelfAttention):

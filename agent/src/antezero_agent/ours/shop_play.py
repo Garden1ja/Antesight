@@ -189,7 +189,7 @@ A_END_SHOP, A_REROLL = ACTIONS.index("END_SHOP"), ACTIONS.index("REROLL")
 
 def add_head(net, head, ckpt):
     """Gives the worlds' network, the first of `ckpt`, the win head fitted on it (run/ckpts/file must be the same)."""
-    name = lambda p: str(p).split("+")[0].replace("\\", "/").split("/")[-3:]   # noqa: E731
+    name = lambda p: DE.several(p)[0].replace("\\", "/").split("/")[-3:]   # noqa: E731
     meta = WL.attach(net, head, torch.device("cpu"))
     if name(meta["checkpoint"]) != name(ckpt):
         raise SystemExit(f"the win head was fitted on {meta['checkpoint']}, the worlds' network is another")
@@ -1823,7 +1823,7 @@ def _start_worker(ckpt, head, a):
     kw = env_kwargs({**cfg, "endless_ante": 8, "disable_softlocks": False})
     if know := getattr(a, "know", 0):   # as in the bot's own environment (bot.Pilot)
         kw["know_jokers"] = know
-    net = DE.member(ckpt.split("+")[0], cfg, cpu)
+    net = DE.member(DE.several(ckpt)[0], cfg, cpu)
     add_head(net, head, ckpt)
     if a.int8:
         net = int8(net)

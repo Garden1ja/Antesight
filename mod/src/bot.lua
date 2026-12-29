@@ -204,7 +204,7 @@ local function setup()
   local came, folder = own()
   if came then
     local deep = love.filesystem.getInfo(folder .. '/models/deep.txt') ~= nil
-    installed = {command = came, search = 'none', everywhere = true, best = true, deep = deep}
+    installed = {command = came, search = 'none', everywhere = true, best = true, deep = deep, ended = folder .. '/logs/ended.txt'}
     return installed
   end
   local ok, c = pcall(JSON.decode, love.filesystem.read('antezero.json') or '')
@@ -251,17 +251,31 @@ function B.set_search(v)
   if SMODS.save_mod_config then SMODS.save_mod_config(mod) end -- (the mods menu saves only what is changed there)
 end
 
+local PATIENCE = 300 -- seconds without a word from the agent (it loads for half a minute, on a slow disk for longer)
+
 local function spawn()
   if B.contact and now() - B.contact < 3 then return end       -- it is polling
-  if B.spawned and now() - B.spawned < 120 then return end      -- it is loading
+  if B.spawned and now() - B.spawned < PATIENCE and not (B.contact and B.contact > B.spawned) then return end -- it is loading
+  if setup().ended then love.filesystem.remove(installed.ended) end
   local port = AZB.server and AZB.server.port or (BB_SETTINGS and BB_SETTINGS.port) or 12346
   os.execute('start "Antesight bot" /min ' .. command() .. ' --port ' .. port .. (AZB.pid and ' --with ' .. AZB.pid or ''))
   B.spawned = now()
 end
 
+-- Whether the agent that was started here has ended with an error: package/run.py leaves a file then. (Asked once a second.)
+local function ended()
+  local f = B.spawned and installed and installed.ended
+  if not f or B.asked and now() - B.asked < 1 then return false end
+  B.asked = now()
+  return love.filesystem.getInfo(f) ~= nil
+end
+
 -- Why the agent has no part in the run on screen, if it cannot.
 local function refusal()
-  if not command() then return {'Not set up. Run:', 'python -m antezero_agent.bot', '--install CHECKPOINT'} end
+  if not command() then
+    return {'The program is missing. Get the full package (Antesight-...-windows.zip), not the source code, from', 'github.com/Garden1ja/Antesight/releases'}
+  end
+  if AZB.server and not AZB.server.socket then return {'Another program uses the port that Antesight needs (12346)'} end
   if G.GAME.challenge then return {'Antesight does not play challenge runs'} end
   if G.STATE == G.STATES.GAME_OVER then return {'The run is over'} end
 end
@@ -430,6 +444,7 @@ G.FUNCS.azb_search_look = function(e)
   e.config.colour = lit_search(e.config.ref_table.search) and G.C.RED or G.C.BLACK
 end
 
+local MADE_FOR = '1.0.1o' -- the version of the game that the simulator is
 local MODES = {{'off', 'Off'}, {'advice', 'Full advice'}, {'outside', 'Outside blinds'}, {'play', 'Auto-play'}}
 
 -- One button of a row: `name` (azb_mode, azb_search) names its functions, `ref` says what it chooses.
@@ -451,6 +466,9 @@ local function mode_node()
                        or cfg.count and 'Auto-play: the run counts (Mods > Antesight > Config)'
                        or 'Auto-play: from there the run does not count (Mods > Antesight > Config)',
                        'Search: stronger and slower. Key moments: while the run is not safe yet. Advice: only in blinds'}
+  if G.VERSION and not G.VERSION:find(MADE_FOR, 1, true) then
+    info[#info+1] = A.own('Made for Balatro %s. This is %s: it may stop or give wrong advice'):format(MADE_FOR, G.VERSION)
+  end
   local buttons, looks, lines = {}, {}, {}
   for i, m in ipairs(MODES) do
     buttons[i] = choice('azb_mode', m[1], m[2], {mode = m[1]}, B.mode() == m[1], m[1] == 'off' or not why, 1.55, 0.6)
@@ -590,8 +608,11 @@ function B.tick()
   if paused() then -- the agent may be waiting in an action the menu holds
     B.seen, B.interrupted = now(), true
   end
-  if (B.active or B.advising) and now() - B.seen > (B.contact and 300 or 120) then
-    stop(B.contact and 'stopped: the bot does not answer' or 'stopped: the bot did not start (see the "Antesight bot" window)')
+  if (B.active or B.advising) and not B.show and ended() then
+    B.spawned = nil -- (so that it can be started again)
+    stop('stopped: the program ended with an error (see the folder logs in Antesight)')
+  elseif (B.active or B.advising) and now() - B.seen > PATIENCE then
+    stop(B.contact and 'stopped: the bot does not answer' or 'stopped: the bot did not start (see the folder logs in Antesight)')
   end
   if B.advising then A.tick() elseif B.show and B.show.look then look_ahead() end
   local line, rows
@@ -605,7 +626,7 @@ function B.tick()
   elseif win_screen() then line = A.own('won the run') -- OURS: the bot stops at the win (not trained for Endless Mode)
   elseif paused() then line = A.own('paused (close the menu to go on)')
   elseif not B.last then line = A.own(B.status or '')
-  elseif B.thinking and now() - B.thinking > 0.7 then line = B.last .. '   ' .. A.own('thinking...')
+  elseif B.thinking and now() - B.thinking > 0.7 then line = B.last .. '   ' .. A.own('thinking...') .. (B.notice and '   ' .. A.own(B.notice) or '')
   else line = B.last end
   if B.show then
     rows = {{{title(B.show), 'TEXT_LIGHT'}}, {{line == '' and ' ' or line, 'TEXT_LIGHT'}}}
@@ -680,9 +701,10 @@ end
 
 AZB.rpc.register({
   name = 'az_bot',
-  description = "The agent's turn at the run on screen, if it has one: to play it (`active`) or to advise (`advice`; only `outside` the blinds, or on everything; then also the `key` of the state the game is in, if it is not at work, whether that state can be read, `settled`, and whether advice for it is `shown`), whether the win screen is open (`won`), how it is to `search` (none, blind, all), and (with `run`) whether a menu was open since the last such call (`interrupted`); `status` is shown while it plays, `stop` ends its turn with that text",
+  description = "The agent's turn at the run on screen, if it has one: to play it (`active`) or to advise (`advice`; only `outside` the blinds, or on everything; then also the `key` of the state the game is in, if it is not at work, whether that state can be read, `settled`, and whether advice for it is `shown`), whether the win screen is open (`won`), how it is to `search` (none, blind, all), and (with `run`) whether a menu was open since the last such call (`interrupted`); `status` is shown while it plays, with a `notice` behind it, `stop` ends its turn with that text",
   schema = {
     status = {type = 'string', required = false},
+    notice = {type = 'string', required = false},
     stop = {type = 'string', required = false},
     run = {type = 'integer', required = false},
   },
@@ -693,6 +715,7 @@ AZB.rpc.register({
       if B.active or B.advising then B.seen = now() end
       if args.stop and args.run then stop(args.stop)
       elseif args.status then
+        B.notice = args.notice
         if B.last then B.thinking = B.thinking or now() else B.status = args.status end
       end
     end

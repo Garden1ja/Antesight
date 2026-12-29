@@ -39,6 +39,7 @@ class Strongest:
     def __init__(self, file, procs, room=lambda n, each, aside: n):
         self.a, self.procs, self.room, self.mine, self.stages = SP.settings(words(file)), procs, room, None, ()
         self.folder = Path(file).resolve().parent
+        self.full, self.running = procs, (0, 0)   # (the processes it should have; those it has, and should have)
         nets = len({name for w in words(file) for name in re.findall(r"[^\s+;]+ckpt[^\s+;]*\.pt", w)})
         self.memory = 0.25 + 0.24 * nets, 0.6 + 0.33 * nets   # (GB of a process, measured with two networks and with four)
         self.a.check = self.a.helpers = 0   # (there is no script to check, and the helpers are started here)
@@ -61,7 +62,7 @@ class Strongest:
     def start(self):
         threads, rayon, n = torch.get_num_threads(), os.environ.get("RAYON_NUM_THREADS"), self.room(self.procs, *self.memory)
         print(f"starting the {n} processes of the search{'' if n == self.procs else f' ({self.procs} have no room in the memory)'}...", flush=True)
-        args = self.a.checkpoint, self.a.head, self.a
+        self.running, args = (n, self.full), (self.a.checkpoint, self.a.head, self.a)
         with contextlib.chdir(self.folder):   # (some options hold several names, so none can be made a whole path: those may have spaces)
             SP._init(*args)
             team = SP.Team(n, *args)   # (its processes start in this folder too)

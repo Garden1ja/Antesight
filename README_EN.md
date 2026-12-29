@@ -2,78 +2,85 @@
 
 [中文](README.md)
 
-Antesight is a reinforcement learning model for Balatro, trained for Blue Deck on Gold Stake. It was trained from scratch by self-play in a simulator, without human game data and without weights or games of other Balatro models.
+Antesight is a reinforcement learning model for Balatro, built for Blue Deck on Gold Stake. It was trained from scratch in a simulator. No human game data and no weights or games from other Balatro models were used.
 
-The project provides a mod that can be installed directly. It offers real-time decision advice and fully automatic play. It runs on Windows and needs neither Python nor a dedicated graphics card.
+The mod recommends an action at each decision or plays the run for you. It runs on Windows. Python is included, and no dedicated graphics card is required.
 
 ## Results
 
-**223 consecutive wins**: Blue Deck, Gold Stake, no save-scumming. See [below](#how-the-223-win-streak-was-obtained) for how the streak was obtained.
+**223 consecutive wins** on Blue Deck, Gold Stake, without save-scumming, in a pre-screened range of seeds. See [below](#how-the-223-win-streak-was-obtained) for details.
 
-| Search mode | Win rate | Runs tested | Longest streak | Time per decision |
+| Search mode | Win rate | Test runs | Longest streak | Time per decision |
 |---|---:|---:|---:|---|
-| No search | **85.5%** | 131,072 | 61 | immediate |
-| Key moments | **91.9%** | 8,192 | 86 | searches only while the outcome is open |
-| Everywhere | **95.9%** | 4,096 | 99 | about 1–4 seconds on average (8-core CPU) |
-| Deep | **97.4%** | 1,024 | 144 | 1–2 minutes on average, up to 7 minutes (8-core CPU) |
+| No search | **85.5%** | 131,072 | 61 | Instant |
+| Key moments | **91.9%** | 8,192 | 86 | Searches only while the win is not yet secure, about 2 seconds on average when it does |
+| Everywhere | **95.9%** | 4,096 | 99 | About 1–4 seconds on average |
+| Deep | **97.4%** | 1,024 | 144 | 1–2 minutes on average, up to about 7 minutes |
 
-Test conditions: Blue Deck, Gold Stake, in the simulator; seeds were not selected, and each seed was played once. Longest streaks are counted in the order in which the runs were played, for the deep search in the order of the seeds. A run with the deep search usually takes several hours. Since 1.0.1 the deep search computes less when there are more than 10 cards in hand; the test used the settings of 1.0.0.
+All tests were run in the simulator on Blue Deck, Gold Stake. Seeds were not screened, and each seed was played once. The longest streak is counted in the order the runs were played; for deep search, it is counted by seed number. Times were measured on an AMD Ryzen 7 8845H (8 cores, 16 threads); older CPUs are slower. A run with deep search usually takes several hours. Since version 1.0.1, deep search does less work when the hand has more than 10 cards. The deep search result above was measured with the settings of 1.0.0.
 
 ## Installation
 
-**Requirements:** Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. Memory use is about 1 GB without search, 6 GB with search at key moments, 7 GB with search everywhere and 8–20 GB with the deep search. If less memory is available, the number of parallel processes is reduced automatically and decisions take longer.
+**Requirements:** Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. The download is about 510 MB, and installing needs about 2.5 GB of free disk space.
 
-1. Install the mod loader environment:
-   - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases): download the Windows version and place `version.dll` in the folder of `Balatro.exe`.
-   - [Steamodded](https://github.com/Steamodded/smods): download and unzip it, and place the whole folder in `%AppData%\Balatro\Mods`.
-2. Download `Antesight-1.0.1-windows.zip` from the Releases page, unzip it, and place the `Antesight` folder in `%AppData%\Balatro\Mods`. Alternatively, run `1-install.bat` in that folder, which checks the dependencies above and copies the files.
-3. Start the game and press Esc during a run. The modes are listed under Antesight at the bottom of the menu.
+**Memory:** about 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments), 0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer. We recommend 16 GB or more for search, and No search with 8 GB.
+
+**Game version:** only 1.0.1o is supported. Steam is [reported](https://windowsforum.com/news/balatro-1-1-steam-1-0-branch-preserves-legacy-mods.444608/) to keep a selectable 1.0 branch once 1.1 is released.
+
+1. Install the mod loaders:
+   - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases): Download `lovely-x86_64-pc-windows-msvc.zip` and extract `winmm.dll` into the folder that contains `Balatro.exe`. If you are upgrading from Lovely 0.9.0 or earlier, delete `version.dll` first. If your antivirus program blocks the file, make sure it came from the page above, then add the game folder to the exclusions.
+   - [Steamodded](https://github.com/Steamodded/smods/releases): Download "Source code (zip)" of the latest release and unzip it. Move the folder that directly contains `version.lua` into `%AppData%\Balatro\Mods`. Create the `Mods` folder if it does not exist.
+2. Download `Antesight-1.0.2-windows.zip` from the [Releases](https://github.com/Garden1ja/Antesight/releases) page, unzip it completely, and place the `Antesight` folder in `%AppData%\Balatro\Mods`. Alternatively, run `1-install.bat` in the unzipped `Antesight` folder. It checks for Lovely and Steamodded, then copies the files.
+   - Do not use "Download ZIP" in the Code menu: it contains neither the program nor the model.
+   - The package is not digitally signed. If Windows shows "Windows protected your PC", first compare the file with the SHA-256 on the Releases page, then choose "More info" and "Run anyway".
+   - To upgrade, close the game and run the new `1-install.bat`. Your `logs` folder is kept.
+3. Start the game, begin a run and press Esc. The Antesight modes are at the bottom of the menu.
 
 ## Usage
 
 | Mode | Description |
 |---|---|
-| Full advice | marks the recommended action at every decision; the player acts |
-| Outside blinds | advice in shops, booster packs and blind selection only, not while hands are played |
-| Auto-play | the model takes over the run, which can be taken back at any time. By default, a run that was taken over does not count towards the player's profile |
+| Full advice | Marks the recommended action at every decision. You play. |
+| Outside blinds | Gives advice only in shops, booster packs and blind selection, not while you play hands. |
+| Auto-play | The model plays the run. You can take over again at any time. By default, the run stops counting toward your profile once the model takes over. |
 
-The search mode can be changed at any time in the same menu. In both advice modes, search is used for decisions inside blinds only.
+The search mode can be changed at any time in the same menu. In the advice modes, search is used only inside blinds, so it has no effect in Outside blinds mode.
 
-The package contains two further programs:
+The package also contains two scripts:
 
-- `2-replay-223.bat` replays all runs of the 223-win streak step by step in the local game from their seeds, starting from any run.
-- `3-new-games.bat` plays consecutive new runs on random seeds, with a configurable number of runs, speed and search mode.
+- `2-replay-223.bat` replays the 223-win streak in your game, step by step from the original seeds. You can choose the first and last run.
+- `3-new-games.bat` plays new runs on random seeds. You can set the number of runs, the speed and the search mode.
 
 ## How the 223-win streak was obtained
 
-- **Simulation and replay.** The runs were played in the simulator and then replayed step by step in the original game from the same seeds. At every step the game state was checked against the simulator.
-- **Information.** The runs were played with search everywhere. The model does not use information hidden from the player, such as the order of the deck or future shops. There was no reloading and no restarting.
-- **Seed screening.** The network without search first evaluated 512,000 consecutively numbered seeds. The ranges with the highest predicted win rates were then played in full. Of 4,287 such runs, 3,684 were won. The longest range without a loss consists of 223 consecutively numbered seeds, with none skipped.
-- **Replayed runs.** An early version of the search had a defect that indirectly used information hidden from the player in the first two antes. After the fix, each of the 25 affected runs was played again once, and all were won. The published runs are the later ones.
-- **Relation to human records.** The longest publicly documented human streak we found is 152 wins: Blue Deck, Gold Stake, by the streamers so__stupid, pugman296 and its__kirsten together ([stream title of 28 September 2026](https://streamervitals.com/so__stupid/streams)). The conditions differ, and the two should not be compared directly.
+- **Simulation and replay.** The runs were first played in the simulator, then replayed step by step in the real game from the same seeds. At every step the game state was checked against the simulator.
+- **Hidden information.** All runs used the Everywhere search mode. The model does not use information hidden from the player, such as deck order or future shops. No run was reloaded or restarted, except for the 25 reruns described below.
+- **Seed screening.** Networks without search first played all of 512,000 consecutively numbered seeds to estimate how hard each one is. The search runs then began with the ranges that had the highest predicted win rates. In each range, the seeds most likely to be lost were played first, and the range was dropped after a loss. Of these 4,287 runs, 3,684 (85.9%) were won; hard seeds are overrepresented among them, so this rate is not comparable to the win rates above. The longest range without a loss covers 223 consecutive seed numbers, with none skipped.
+- **Reruns.** An early version of the search had a defect that indirectly used information hidden from the player in the first two antes. After the fix, each of the 25 affected runs was rerun once, and all 25 were won. The published streak uses these reruns.
+- **Human record.** The longest public human streak we found is 152 wins on Blue Deck, Gold Stake, by the streamers so__stupid, pugman296 and its__kirsten, playing together ([stream title of 28 September 2026](https://streamervitals.com/so__stupid/streams)). The conditions differ, so the two streaks are not directly comparable.
 
-The "Everywhere" mode in the package is the version that achieved the 223-win streak, with the defect fixed. On seeds that were not selected it won 979 of 1,022 runs (95.8%; longest streak on consecutively numbered seeds: 43), which is on a par with the version in the table.
+The Everywhere mode in the package is the version used for the 223-win streak, with the defect fixed. On unscreened seeds, it won 979 of 1,022 runs (95.8%), close to the 95.9% in the table. Its longest streak on consecutive seed numbers was 43.
 
 ## Technical overview
 
-**Network.** A Transformer with 16.45 million parameters (8 layers, hidden size 384, 12 attention heads). The input is the complete state visible to the player: the hand, the remaining composition of the deck, jokers, consumables, the shop, the blind and the money. The output is a probability for every legal action and an estimate of the chance to win the run. The embedding tables for cards, blinds and similar items (about 1% of the parameters) start from text embeddings of their descriptions that come with AnteZero, and are updated in training; all other parameters are initialised at random.
+**Network.** A Transformer with 16.45 million parameters (8 layers, hidden size 384, 12 attention heads). The input is the complete state visible to the player: the hand, the remaining composition of the deck, jokers, consumables, the shop, the blind and the money. The output is a probability for each legal action and an estimated probability of winning the run. The embedding tables for cards, blinds and similar items (about 1% of the parameters) are initialized from the description embeddings shipped with AnteZero and updated during training. All other parameters are initialized at random.
 
-**Training.** The first stage is PPO with self-play in the simulator, from scratch. Several networks trained in this way were then merged into one. In the final stage, the network was trained over several rounds on the decisions it takes itself when search is added. No human games were used, and no third-party model was distilled.
+**Training.** First, several networks were trained from scratch with PPO in the simulator. They were then merged into one. Finally, the merged network was trained for several rounds on its own decisions made with search. No human games were used, and no third-party model was distilled.
 
-**Search.** At each decision the network proposes a set of candidate actions, and hidden information (deck order, later shops and booster packs) is resampled many times. All candidates are played out by the network in the same set of sampled states and compared by the estimated chance to win. Weaker candidates are eliminated in successive rounds. Decisions inside a blind also use a plan of plays and discards that computes the probability of clearing the blind.
+**Search.** At each decision, the network proposes candidate actions, and the hidden information (deck order, later shops and booster packs) is resampled many times. The network plays out every candidate in the same set of sampled states. Candidates are compared by estimated win probability. Weaker candidates are eliminated in successive rounds. Inside a blind, the search also plans plays and discards and computes the probability of clearing the blind.
 
-**Simulator and consistency with the game.** The simulator is written in Rust, is bit-exact with the original game 1.0.1o, and comes from the AnteZero project. In the real game, the mod reads the state at every step and compares it with the simulator's prediction. If they differ, the program stops acting immediately.
+**Simulator and consistency with the game.** The simulator comes from the AnteZero project. It is written in Rust and reproduces Balatro 1.0.1o bit for bit. In the real game, the mod reads the state at every step and compares it with the simulator's prediction. If they differ, the program stops playing.
 
 ## Scope and limitations
 
-- Training and evaluation focus on Blue Deck, Gold Stake. Other decks and stakes can be played, with different results.
-- Only the original cards and rules are supported. Mods that change cards or rules, and challenge runs, are not supported.
-- A run ends after ante 8. Endless Mode is not played.
-- Tested on Windows only.
+- Training and evaluation focus on Blue Deck, Gold Stake. Other decks and stakes can be played, but the win rates above do not apply to them.
+- Only the original cards and rules are supported. Challenge runs and mods that change cards or rules are not supported.
+- The model stops after beating Ante 8 and does not play Endless Mode.
+- The project has been tested only on Windows.
 
 ## Future work
 
-At present most of the computing goes into search and evaluation, mainly on CPUs. By our own estimate, the model is still slightly behind the strongest human players. The next goal is a higher win rate without search: we will continue to train the network on GPUs and expect considerable room for improvement.
+Most of our compute currently goes to search and evaluation, mainly on CPUs. We estimate that the model is still slightly behind the strongest human players. The next goal is a higher win rate without search, through further network training on GPUs, where we still expect room for improvement.
 
 ## Repository structure
 
@@ -86,19 +93,19 @@ At present most of the computing goes into search and evaluation, mainly on CPUs
 | `package/` | the programs included in the package, and its build script |
 | `models/` | the list of networks and the search options; the weights are part of the package on the Releases page |
 
-The Python programs in the package are provided as source code in `python/Lib/site-packages/antezero_agent` and `antezero_bridge`, and changes take effect directly. Changes to the simulator require `sim/py` to be recompiled with Rust (`maturin build --release`).
+The Python programs in the package are provided as source code in `python/Lib/site-packages/antezero_agent` and `antezero_bridge`, and changes take effect the next time the program starts. To change the simulator, rebuild `sim/py` with Rust (`maturin build --release`), then replace `python/Lib/site-packages/antezero_sim.pyd` with the `antezero_sim.pyd` in the resulting `.whl` (a zip file).
 
-`docs/03 section …` in code comments refers to experiment notes that are not published.
+In code comments, `docs/03 section …` refers to unpublished experiment notes.
 
-## Licence
+## License
 
 - **Program code**: [MIT License](LICENSE).
-- **Model weights and included game records**: a [separate licence](MODEL_LICENSE.md). Personal use, research, evaluation and content creation are permitted. You are welcome to follow our method and train your own model from scratch, with attribution. Without permission, the model may not be republished under another name, and may not be used to distil, imitate or initialise other models.
+- **Model weights and included game records**: a [separate license](MODEL_LICENSE.md). Personal use, research, evaluation and content creation are permitted. You may follow our method to train your own model from scratch, with attribution. Without permission, you may not publish the model under another name, redistribute it on other platforms, or use it to distill, imitate or initialize other models.
 
 ## Acknowledgements
 
-Antesight is based on the open-source project [AnteZero](https://github.com/namecallfilter/antezero) (MIT License) by [namecallfilter](https://github.com/namecallfilter). The simulator, the mod framework, and the foundations of the network architecture and the training program come from that project. The search algorithm, the training method and the model weights are the work of this project.
+Antesight is based on the open-source project [AnteZero](https://github.com/namecallfilter/antezero) (MIT License) by [namecallfilter](https://github.com/namecallfilter). The simulator, the mod framework and the basis of the network architecture and training program come from AnteZero. The search algorithm, training method and model weights were developed for Antesight.
 
 The project also depends on [Lovely](https://github.com/ethangreen-dev/lovely-injector) and [Steamodded](https://github.com/Steamodded/smods).
 
-Antesight is an unofficial project and is not affiliated with LocalThunk or Playstack. A legitimate copy of the game is required.
+Antesight is an unofficial project and is not affiliated with LocalThunk or Playstack. You must own a copy of Balatro.

@@ -1,7 +1,7 @@
--- With BalatroBot loaded (the developer tools start the game with it) the
--- methods are registered on its dispatcher. Without it, a normal game, this
--- file serves the same protocol itself: JSON-RPC 2.0 over HTTP POST "/", one
--- request per connection, on 127.0.0.1 only.
+-- In a bridge session (core.lua) the methods are registered on BalatroBot's
+-- dispatcher. In any other game this file serves the same protocol itself:
+-- JSON-RPC 2.0 over HTTP POST "/", one request per connection, on 127.0.0.1
+-- only.
 
 local socket = require("socket")
 
@@ -14,7 +14,7 @@ AZB.rpc.NOT_ALLOWED, AZB.rpc.INTERNAL_ERROR = 'NOT_ALLOWED', 'INTERNAL_ERROR'
 
 function AZB.rpc.register(ep)
   AZB.rpc.endpoints[ep.name] = ep
-  if BB_DISPATCHER then
+  if AZB.is_bridge() and BB_DISPATCHER then
     local ok, err = BB_DISPATCHER.register(ep)
     if not ok then sendErrorMessage('register ' .. ep.name .. ': ' .. tostring(err), 'Antesight') end
   end
@@ -22,7 +22,7 @@ end
 
 if AZB.is_bridge() then return end
 
-local S = {port = tonumber(os.getenv("AZB_PORT")) or 12346}
+local S = {port = tonumber(os.getenv("AZB_PORT")) or 12346} -- (12346: where package/run.py looks for the game, too)
 AZB.server = S
 
 -- A request's socket stays with its reply (some replies wait for the game to
@@ -103,12 +103,33 @@ local function own_socket(sock)
   ffi.C.SetHandleInformation(ffi.cast('void*', ffi.cast('uintptr_t', sock:getfd())), 1, 0) -- (HANDLE_FLAG_INHERIT: off)
 end
 
-local sock, err = socket.bind("127.0.0.1", S.port)
+-- (Not LuaSocket's `bind`: it allows an address that is in use, and Windows then lets two programs listen at one port.)
+local function listen(port)
+  local s, ok, why = socket.tcp()
+  if not s then return nil, ok end
+  ok, why = s:bind('127.0.0.1', port)
+  if ok then ok, why = s:listen(32) end
+  if ok then return s end
+  s:close()
+  return nil, why
+end
+
+local sock, err = listen(S.port)
+if not sock and not os.getenv("AZB_PORT") then -- another program's: one of the next ports, which the agent is told (src/bot.lua)
+  for port = S.port + 1, S.port + 9 do
+    sock = listen(port)
+    if sock then
+      sendInfoMessage('port ' .. S.port .. ' is taken (' .. tostring(err) .. '), ' .. port .. ' in its place', 'Antesight')
+      S.port = port
+      break
+    end
+  end
+end
 if sock then
   sock:settimeout(0)
   local ok, why = pcall(own_socket, sock)
   if not ok then sendWarnMessage('the socket stays with programs started from here: ' .. tostring(why), 'Antesight') end
   S.socket = sock
 else
-  sendWarnMessage('port ' .. S.port .. ' is taken (' .. tostring(err) .. '): the bot button is off', 'Antesight')
+  sendWarnMessage('port ' .. S.port .. ' is taken (' .. tostring(err) .. '): no advice and no auto-play', 'Antesight')
 end

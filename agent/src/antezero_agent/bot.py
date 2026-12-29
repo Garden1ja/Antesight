@@ -140,6 +140,11 @@ class Everywhere:
     def __init__(self, *args):
         self.args, self.workers = args, None
 
+    @property
+    def running(self) -> tuple[int, int]:
+        """The processes it has, and should have."""
+        return (self.workers.procs, self.args[-1]) if self.workers else (0, 0)
+
     def make(self, *loaded):
         if self.workers is None:
             *args, procs = self.args
@@ -201,6 +206,12 @@ class Pilot:
     def best(self):
         """The ours.strongest.Strongest of the search that is chosen, if it is one of those."""
         return self.strong.get(self.search)
+
+    def notice(self) -> dict:
+        """For az_bot: what the strip adds while it thinks, if the memory has room for less than half of the search's processes."""
+        s = self.best or (self.workers if self.search in WIDE else None)
+        n, all_ = getattr(s, "running", (0, 0))
+        return {"notice": f"little memory: {n} of {all_} search processes, so it is slow"} if 2 * n < all_ else {}
 
     def set_search(self, search) -> bool:
         """Searches so from the next decision on, as the player chose in the game; inside the blinds only if it cannot
@@ -499,7 +510,7 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
     try:
         while True:
             while True:  # a menu the player opened pauses the bot
-                s = client.az_bot(run=run["id"], status="thinking...")
+                s = client.az_bot(run=run["id"], status="thinking...", **getattr(pilot, "notice", dict)())
                 if not s["active"] or s["run"]["id"] != run["id"]:
                     return None
                 stale = stale or s["interrupted"]
@@ -632,25 +643,42 @@ def leave_with(pid: int) -> None:
         os._exit(0)
 
 
-def only_one(port: int) -> bool:
-    """Whether no other such program waits for the runs of the game at this port (on Windows; until this one ends)."""
+@contextlib.contextmanager
+def only_one(port: int):
+    """During the `with`: whether no other such program waits for the runs of the game at this port (on Windows)."""
     if os.name != "nt":
-        return True
+        yield True
+        return
     k = ctypes.WinDLL("kernel32", use_last_error=True)
-    k.CreateMutexW.restype = ctypes.c_void_p
-    return bool(k.CreateMutexW(None, False, f"Local\\Antesight-{port}")) and ctypes.get_last_error() != 183   # (ERROR_ALREADY_EXISTS)
+    k.CreateMutexW.restype, k.CloseHandle.argtypes = ctypes.c_void_p, [ctypes.c_void_p]
+    h = k.CreateMutexW(None, False, f"Local\\Antesight-{port}")
+    try:
+        yield bool(h) and ctypes.get_last_error() != 183   # (ERROR_ALREADY_EXISTS)
+    finally:
+        if h:
+            k.CloseHandle(h)
+
+
+class NoGame(SystemExit):
+    """The game never answered."""
 
 
 def serve(a) -> None:
+    if a.with_pid:
+        leave_with(a.with_pid)
+    if a.replay or a.fresh:
+        return at_work(a)
+    with only_one(a.port) as alone:   # (a program that failed and still shows why does not keep the next one away)
+        if alone:
+            return at_work(a)
+    print("another one is at work for this game", flush=True)
+
+
+def at_work(a) -> None:
     import httpx
     from antezero_bridge.client import BridgeClient
     from antezero_bridge.game_env import GameEnv
 
-    if a.with_pid:
-        leave_with(a.with_pid)
-    if not (a.replay or a.fresh or only_one(a.port)):
-        print("another one is at work for this game", flush=True)
-        return
     client = BridgeClient(port=a.port)
     client.patience = 24 * 3600.0
     env = GameEnv(client)
@@ -689,14 +717,14 @@ def serve(a) -> None:
              lambda run: RunLog(a.log, run, str(a.checkpoint), a.guard, a.solo), a.log, a.first, a.last, a.linger, a.speed, opener, a.search,
              not a.once)
         return
-    done, stop, misses = None, None, 0
+    done, stop, misses, answered = None, None, 0, False
     while misses < 5:  # else the game closed
         try:
             if stop:  # sent until the game has it: it hands the run back
                 client.az_bot(run=done, stop=stop)
                 stop = None
             s = client.az_bot()
-            misses = 0
+            misses, answered = 0, True
             run = s.get("run")
             advice = not s["active"]
             if run and run["id"] != done and run.get("show") is None:   # (a run that --replay or --fresh started is that program's)
@@ -709,7 +737,7 @@ def serve(a) -> None:
                     end = advise_run(client, run, pilot(True), log) if advice else play_run(client, env, run, pilot(False), log)
                 except httpx.HTTPError as e:  # handed back once the game answers again
                     end = f"stopped: lost contact with the game ({type(e).__name__})"
-                except Exception as e:  # noqa: BLE001 - shown in the game and logged
+                except (Exception, SystemExit) as e:  # noqa: BLE001 - shown in the game and logged
                     traceback.print_exc()
                     log.write(error=traceback.format_exc())
                     end = f"stopped: {type(e).__name__}"
@@ -718,9 +746,12 @@ def serve(a) -> None:
                 log.close()
                 stop = end
                 continue
-        except httpx.HTTPError:
+        except httpx.HTTPError as e:
             misses += 1
+            why = f"127.0.0.1:{a.port}: {type(e).__name__}: {e}"
         time.sleep(0.3)
+    if not answered:
+        raise NoGame(why)
 
 
 def command_line(args: list[str]) -> str:
@@ -731,7 +762,7 @@ def command_line(args: list[str]) -> str:
 def install(a) -> None:
     from antezero_bridge.launch import BB_DISABLED, SAVE_DIR, install_companion_mod
 
-    ckpt = "+".join(str(Path(p).resolve()) for p in a.checkpoint.split("+"))
+    ckpt = "+".join(str(Path(p).resolve()) for p in DE.several(a.checkpoint))
     _, cfg = load_policy(ckpt, torch.device("cpu"))  # it must load in this simulator
     start = ["-m", "antezero_agent.bot"]
     if paths := [str(Path(p).resolve()) for p in os.environ.get("PYTHONPATH", "").split(os.pathsep) if p]:
@@ -751,7 +782,7 @@ def install(a) -> None:
         load_solo(a.solo, cfg, torch.device("cpu"))
         cmd += ["--solo", str(Path(a.solo).resolve())]
     if a.advice:
-        advice = "+".join(str(Path(p).resolve()) for p in a.advice.split("+"))
+        advice = "+".join(str(Path(p).resolve()) for p in DE.several(a.advice))
         load_policy(advice, torch.device("cpu"))
         cmd += ["--advice", advice]
     if a.search in WIDE and not (a.head and a.device == "cpu"):
@@ -761,7 +792,7 @@ def install(a) -> None:
             strongest.Strongest(getattr(a, k), 1)   # (its options must be right)
             cmd += [f"--{k}", str(Path(getattr(a, k)).resolve())]
     if a.head:
-        shop_play.add_head(DE.member(ckpt.split("+")[0], DE.run_config(ckpt), torch.device("cpu")), a.head, ckpt)
+        shop_play.add_head(DE.member(DE.several(ckpt)[0], DE.run_config(ckpt), torch.device("cpu")), a.head, ckpt)
         cmd += ["--head", str(Path(a.head).resolve()), "--procs", str(a.procs)]
     if a.only_try:
         return
@@ -821,8 +852,8 @@ def main(argv=None) -> None:
                     "certain, one that does too and leaves more money, with all else the same, takes its place (docs/03 "
                     "section 66)")
     ap.add_argument("--stages", default="", help="the search of the best discard in stages, as in ours/shop_play.py")
-    ap.add_argument("--procs", type=int, default=max(1, (os.cpu_count() or 2) - 2), help="--search all: processes that "
-                    "play its worlds")
+    ap.add_argument("--procs", type=int, default=min(61, max(1, (os.cpu_count() or 2) - 2)), help="--search all: processes that "
+                    "play its worlds (Windows can wait for 61 at most)")
     ap.add_argument("--know", type=int, choices=(0, 1), default=0, help="1: a joker the Amber Acorn turned over is known "
                     "once a hand showed what it does and no other one did the same (docs/03 section 62)")
     ap.add_argument("--port", type=int, default=12346)
