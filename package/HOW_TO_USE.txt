@@ -17,7 +17,9 @@ dedicated graphics card is required. Installing needs about 2.5 GB of free disk 
                 version.lua into %AppData%\Balatro\Mods. Create the Mods folder if it does not exist.
 2. Place the Antesight folder in %AppData%\Balatro\Mods and start the game.
    Alternatively, run 1-install.bat. It checks for Lovely and Steamodded, then copies the files.
-   If Windows shows "Windows protected your PC", choose "More info" and "Run anyway".
+   If Windows shows "Windows protected your PC", first compare the file with the SHA-256 on the download page
+   (certutil -hashfile FILE.zip SHA256), then choose "More info" and "Run anyway".
+   If Smart App Control is on in Windows 11, it blocks unsigned programs and has no exceptions, so Antesight may not run.
    To upgrade, close the game and run the new 1-install.bat. Your logs folder is kept.
 
 
@@ -29,7 +31,7 @@ Press Esc during a run. Antesight is at the bottom of the menu.
    Outside blinds   gives advice only in shops, booster packs and blind selection, not while you play hands
    Auto-play        the model plays the run; choose "Off" to take over again
 
-The search mode can be changed at any time:
+The search mode can be changed at any time; the change takes effect after the step being calculated:
 
                  Win rate (Blue Deck, Gold Stake)               Time
    No search     85.5% (131,072 runs, longest streak 61)        instant
@@ -53,7 +55,8 @@ They begin when the game is at the main menu and stop when the console window or
 4. Memory use
 
    About 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments),
-   0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer.
+   0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer;
+   it starts more once memory is free again.
    If even one process cannot start, it uses a lower search level, says so at the top of the game, and tries again
    after about 10 minutes or when you choose another level.
    With 8 GB of memory, we recommend No search.

@@ -23,16 +23,17 @@ All tests were run in the simulator on Blue Deck, Gold Stake. Seeds were not scr
 
 **Requirements:** Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. The download is about 510 MB, and installing needs about 2.5 GB of free disk space.
 
-**Memory:** about 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments), 0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer. If even one process cannot start, it uses a lower search level, says so at the top of the game, and tries again after about 10 minutes or when you choose another level. We recommend 16 GB or more for search, and No search with 8 GB.
+**Memory:** about 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments), 0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer; it starts more once memory is free again. If even one process cannot start, it uses a lower search level, says so at the top of the game, and tries again after about 10 minutes or when you choose another level. We recommend 16 GB or more for search, and No search with 8 GB.
 
 **Game version:** only 1.0.1o is supported. Steam is [reported](https://windowsforum.com/news/balatro-1-1-steam-1-0-branch-preserves-legacy-mods.444608/) to keep a selectable 1.0 branch once 1.1 is released.
 
 1. Install the mod loaders:
-   - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases): Download `lovely-x86_64-pc-windows-msvc.zip` and extract `winmm.dll` into the folder that contains `Balatro.exe`. If you are upgrading from Lovely 0.9.0 or earlier, delete `version.dll` first. If your antivirus program blocks the file, make sure it came from the page above, then add the game folder to the exclusions.
-   - [Steamodded](https://github.com/Steamodded/smods/releases): Download "Source code (zip)" of the latest release and unzip it. Move the folder that directly contains `version.lua` into `%AppData%\Balatro\Mods`. Create the `Mods` folder if it does not exist.
+   - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases): Download `lovely-x86_64-pc-windows-msvc.zip` and extract `winmm.dll` into the folder that contains `Balatro.exe` (in Steam, right-click the game and choose "Manage", "Browse local files"). If you are upgrading from Lovely 0.9.0 or earlier, delete `version.dll` first. If your antivirus program blocks the file, make sure it came from the page above, then add the game folder to the exclusions.
+   - [Steamodded](https://github.com/Steamodded/smods/releases): Download "Source code (zip)" of the latest release and unzip it. Move the folder that directly contains `version.lua` into `%AppData%\Balatro\Mods` (paste this path into the address bar of File Explorer). Create the `Mods` folder if it does not exist.
 2. Download `Antesight-1.0.3-windows.zip` from the [Releases](https://github.com/Garden1ja/Antesight/releases) page, unzip it completely, and place the `Antesight` folder in `%AppData%\Balatro\Mods`. Alternatively, run `1-install.bat` in the unzipped `Antesight` folder. It checks for Lovely and Steamodded, then copies the files.
    - Do not use "Download ZIP" in the Code menu: it contains neither the program nor the model.
-   - The package is not digitally signed. If Windows shows "Windows protected your PC", first compare the file with the SHA-256 on the Releases page, then choose "More info" and "Run anyway".
+   - The package is not digitally signed. If Windows shows "Windows protected your PC", first compare the file with the SHA-256 on the Releases page (run `certutil -hashfile FILE.zip SHA256` in a command window), then choose "More info" and "Run anyway".
+   - If Smart App Control is on in Windows 11, it blocks unsigned programs and has no exceptions, so Antesight may not run. You can see whether it is on under Windows Security, "App & browser control". Whether to turn it off is up to you.
    - To upgrade, close the game and run the new `1-install.bat`. Your `logs` folder is kept.
 3. Start the game, begin a run and press Esc. The Antesight modes are at the bottom of the menu.
 
@@ -44,7 +45,7 @@ All tests were run in the simulator on Blue Deck, Gold Stake. Seeds were not scr
 | Outside blinds | Gives advice only in shops, booster packs and blind selection, not while you play hands. |
 | Auto-play | The model plays the run. You can take over again at any time. By default, the run stops counting toward your profile once the model takes over. |
 
-The search mode can be changed at any time in the same menu. In the advice modes, search is used only inside blinds, so it has no effect in Outside blinds mode.
+The search mode can be changed at any time in the same menu; the change takes effect after the step being calculated. The first start takes about half a minute to load. In the advice modes, search is used only inside blinds, so it has no effect in Outside blinds mode.
 
 The package also contains two scripts:
 

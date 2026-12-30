@@ -153,10 +153,35 @@ class Recorded:
         return out
 
 
+def said(zh: str, en: str) -> str:
+    """The words for the player of the package's scripts (package/run.py sets the language)."""
+    return zh if os.environ.get("ANTESIGHT_LANG") == "zh" else en
+
+
+def seek(client) -> bool:
+    """Finds the port at which the game listens: the usual one, or one of the next nine if another program had taken that one
+    (mod/src/server.lua does the same). Returns whether the game answers. With AZB_PORT set there is only that one."""
+    import httpx
+    from antezero_bridge.client import ProtocolError, RPCError
+
+    first = seek.first.setdefault(id(client), client.port)
+    for port in [client.port, *(p for p in range(first, first + (1 if os.environ.get("AZB_PORT") else 10)) if p != client.port)]:
+        was, client.port = client.port, port
+        try:
+            client.az_info(timeout=5.0)
+            return True
+        except (httpx.HTTPError, ProtocolError, RPCError, ValueError):   # (nobody there, or another program)
+            client.port = was
+    return False
+
+
+seek.first = {}
+
+
 def begin(client, item: dict, number: int, total: int, streak: int, speed: float = 0.0, wait: float = 3600.0, search: str = "") -> dict:
     """Has the mod deal the run; returns the bot's turn at it. Waits while the player is not in the main menu. `search`: what the game's
     menu says from now on (it can be changed there, and what it says counts)."""
-    said, until = None, time.monotonic() + wait
+    told, until = None, time.monotonic() + wait
     before = (client.az_bot().get("run") or {}).get("id")   # the run on screen, which stays there while the screen wipes
     while True:
         r = client.call("az_show", {"seed": item["seed"], "back": item["back"], "stake": int(item["stake"]), "number": number,
@@ -165,9 +190,9 @@ def begin(client, item: dict, number: int, total: int, streak: int, speed: float
                                     **({"search": search} if search else {})})
         if r.get("started"):
             break
-        if r.get("why") != said:
-            said = r.get("why")
-            print(f"waiting: {said}", flush=True)
+        if r.get("why") != told:
+            told = r.get("why")
+            print(f"{said('等待：', 'waiting: ')}{said({'not in the main menu': '请回到主菜单', 'busy': '游戏正忙'}.get(told, told), told)}", flush=True)
         if time.monotonic() > until:
             raise SystemExit("the game did not start the run")
         time.sleep(1.0)
@@ -214,6 +239,7 @@ def show(items: list[dict], client, env, pilot, play_run, log, folder=None, firs
         Path(folder).mkdir(parents=True, exist_ok=True)
         book = open(Path(folder) / f"show_{time.strftime('%Y%m%d-%H%M%S')}.jsonl", "a", encoding="utf-8")
     done, streak = [], 0
+    seek(client)
     for item in items[:first - 1]:   # as recorded
         streak = streak + 1 if item.get("won", True) else 0
     n, last, met = first, last or len(items), False   # met: the game has been there
@@ -232,21 +258,19 @@ def show(items: list[dict], client, env, pilot, play_run, log, folder=None, firs
             end = f"stopped: {e}"
         except httpx.HTTPError:
             if met and not reopen and closed(client):
-                print("the game was closed: the playlist ends", flush=True)
+                print(said("游戏关闭了，到此为止。", "the game was closed: the playlist ends"), flush=True)
                 break
-            print("the game does not answer: waiting for it", flush=True)
+            print(said(f"连不上游戏，正在等它（端口 {client.port} 起的 10 个都会试）。游戏开着却一直连不上时，请看模组 Antesight 是否已启用。",
+                       "the game does not answer: waiting for it"), flush=True)
             opened, quiet = None, time.monotonic()
             while True:
                 if start and time.monotonic() - quiet > 10 and (opened is None or time.monotonic() - opened > 240):
-                    print("opening the game", flush=True)
+                    print(said("正在打开游戏", "opening the game"), flush=True)
                     opened = time.monotonic()
                     start()
                 time.sleep(3.0)
-                try:
-                    client.az_bot()
+                if seek(client):
                     break
-                except httpx.HTTPError:
-                    pass
             continue   # the same run again
         finally:
             if lines is not None:
@@ -259,7 +283,7 @@ def show(items: list[dict], client, env, pilot, play_run, log, folder=None, firs
             book.write(json.dumps(rec, ensure_ascii=False) + "\n")
             book.flush()
         if end is None:   # the player took the run back or left it
-            print("the player has the game: the playlist ends", flush=True)
+            print(said("对局已交还给玩家，到此为止。", "the player has the game: the playlist ends"), flush=True)
             break
         if end.startswith("stopped"):
             client.az_bot(run=run["id"], stop=end.split(":")[0] + ": the next run starts" if n < last else "stopped")

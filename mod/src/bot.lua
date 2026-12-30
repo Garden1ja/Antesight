@@ -247,6 +247,7 @@ local function lit_search(v) return v == (B.search() or 'none') end
 
 function B.set_search(v)
   if known(v) ~= v or not v then return end
+  B.switching = B.active and B.thinking ~= nil and v ~= B.search() or nil -- (the agent reads it before its next step)
   cfg.search = v
   if SMODS.save_mod_config then SMODS.save_mod_config(mod) end -- (the mods menu saves only what is changed there)
 end
@@ -549,7 +550,7 @@ function B.advises(id) return B.advising and B.run ~= nil and B.run.id == id end
 function B.acting(a, note)
   local ok, text = pcall(describe, a)
   B.last = (ok and text or a.type) .. (note and note ~= '' and ('   ' .. A.own(note)) or '')
-  B.seen, B.thinking = now(), nil
+  B.seen, B.thinking, B.switching = now(), nil, nil
 end
 
 -- In a run with `look` (az_show) every choice stands marked for a while before it is made, as advice marks it. Returns for
@@ -603,6 +604,7 @@ local function title(show)
   return table.concat(out, '   ')
 end
 
+local SWITCHING = 'the new search setting starts after this step'
 local NO_ROOM = 'no memory for the chosen search: a smaller one goes on'   -- (Pilot.notice in antezero_agent/bot.py)
 
 function B.tick()
@@ -628,7 +630,7 @@ function B.tick()
   elseif win_screen() then line = A.own('won the run') -- OURS: the bot stops at the win (not trained for Endless Mode)
   elseif paused() then line = A.own('paused (close the menu to go on)')
   elseif not B.last then line = A.own(B.status or '')
-  elseif B.thinking and now() - B.thinking > 0.7 then line = B.last .. '   ' .. A.own('thinking...') .. (B.notice and '   ' .. A.own(B.notice) or '')
+  elseif B.thinking and now() - B.thinking > 0.7 then line = B.last .. '   ' .. A.own('thinking...') .. ((B.switching or B.notice) and '   ' .. A.own(B.switching and SWITCHING or B.notice) or '')
   else line = B.last .. (B.notice == NO_ROOM and '   ' .. A.own(NO_ROOM) or '') end   -- (such a search answers at once)
   if B.show then
     rows = {{{title(B.show), 'TEXT_LIGHT'}}, {{line == '' and ' ' or line, 'TEXT_LIGHT'}}}

@@ -83,6 +83,20 @@ def check():
     return ""
 
 
+def blocked(e):
+    """In plain words, if the program could not load one of its own files: usually a security program holds it back."""
+    if not isinstance(e, ImportError) and not (isinstance(e, OSError) and getattr(e, "winerror", None) in (126, 225, 577, 1260, 4551)):
+        return ""
+    name = getattr(e, "name", None) or getattr(e, "filename", None) or ""
+    return t(f"有一个程序文件加载不了{f'（{name}）' if name else ''}，多半是被安全软件拦下或删掉了。\n"
+             "请看一下：杀毒软件的隔离区；Windows 11 的“设置 → 隐私和安全性 → Windows 安全中心 → 应用和浏览器控制 → 智能应用控制”是否开着\n"
+             "（开着时它会拦下没有签名的程序，不能单独放行；要不要关掉请自己决定）。文件不见了就重新解压安装包。",
+             f"A file of the program could not be loaded{f' ({name})' if name else ''}: a security program has probably blocked or removed it.\n"
+             "Look into the quarantine of your antivirus program, and whether Smart App Control is on (Windows 11: Settings > Privacy & security >\n"
+             "Windows Security > App & browser control). It blocks unsigned programs and has no exceptions; whether to turn it off is up to you.\n"
+             "If a file is gone, unzip the package again.")
+
+
 def running(program):
     """Whether this .exe file is running (Windows then lets nobody write to it)."""
     k = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -165,6 +179,14 @@ def others():
                     f"\nNote: BalatroBot is installed ({d}). It changes the game's settings and uses the same port. Better disable it: put an empty file named .lovelyignore into that folder."))
 
 
+def two_loaders():
+    """Says so if an old Lovely (version.dll, up to 0.9.0) stands beside the new one (winmm.dll)."""
+    game = game_dir()
+    if game is not None and (game / "winmm.dll").exists() and (game / "version.dll").exists():
+        print(t(f"\n注意：{game} 里同时有 winmm.dll 和 version.dll。version.dll 多半是旧版 Lovely 留下的，两个一起用可能出问题。\n如果它是旧版 Lovely 的，请先关闭游戏，再删掉 version.dll。",
+                f"\nNote: {game} holds both winmm.dll and version.dll. The second is probably left from an old Lovely, and the two together may cause trouble.\nIf it is Lovely's, close the game and delete version.dll."))
+
+
 def install():
     """Puts this folder into the game's Mods folder, if it is not there, and tries the networks."""
     if missing := check():
@@ -174,6 +196,7 @@ def install():
         return fail(t("旧版还在使用中。请先关闭游戏和名为 Antesight bot 的窗口，再运行一次。现在什么都没有改动。",
                       "The version that is installed is in use. Close the game and the window \"Antesight bot\", then run this again. Nothing has been changed."))
     others()
+    two_loaders()
     print(t("正在试一下网络，约半分钟……", "Trying the networks, half a minute..."), flush=True)
     from antezero_agent import bot
 
@@ -197,7 +220,7 @@ def agent(args):
     except (Exception, SystemExit) as e:   # noqa: BLE001 - shown, and kept
         import traceback
 
-        why = str(e) if isinstance(e, SystemExit) else traceback.format_exc()
+        why = str(e) if isinstance(e, SystemExit) else (blocked(e) + "\n\n" if blocked(e) else "") + traceback.format_exc()
         if type(e).__name__ == "NoGame":
             why = t(f"连不上游戏（{e}）。可能是安全软件拦下了本机连接，或者游戏已经关了。",
                     f"The game does not answer ({e}). A security program may block connections within this computer, or the game was closed.")
@@ -244,6 +267,7 @@ def watch(options):
     keep_awake()
     from antezero_agent import bot
 
+    os.environ["ANTESIGHT_LANG"] = "zh" if CHINESE else "en"   # (what antezero_agent.playlist says)
     print(t("\n游戏未打开时会自动打开；停在主菜单时开始。关闭本窗口或关闭游戏即停止。\n",
             "\nThe game is opened if it is closed; it begins at the main menu. To stop, close this window or the game.\n"), flush=True)
     bot.main([*options, "--once", "--game", os.environ.get("AZ_GAME", f"steam://rungameid/{APP}"), "--log", str(LOGS),
@@ -301,9 +325,11 @@ if __name__ == "__main__":
         pass
     except SystemExit as e:
         print(e.code if isinstance(e.code, str) else "")
-    except Exception:   # noqa: BLE001 - shown, and kept
+    except Exception as e:   # noqa: BLE001 - shown, and kept
         import traceback
 
-        keep(traceback.format_exc())
+        keep((blocked(e) + "\n\n" if blocked(e) else "") + traceback.format_exc())
         traceback.print_exc()
+        if blocked(e):
+            print("\n" + blocked(e))
     sys.exit(code)

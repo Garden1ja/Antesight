@@ -23,16 +23,17 @@ Antesight 是面向《小丑牌》（Balatro）的强化学习模型，针对蓝
 
 **系统要求：** Windows 10 / 11（64 位），Steam 版《小丑牌》1.0.1o。下载约 510 MB，安装时需约 2.5 GB 空闲空间。
 
-**内存：** 不搜索约 1 GB。搜索时会启动多个进程，数量为处理器线程数减 2，每个约占 0.55 GB（关键时）、0.75 GB（全程）或 1.2 GB（深度）；可用内存不足时自动减少进程数，耗时相应增加；仍无法启动时，暂时改用低一档的搜索，并在游戏顶部提示，约 10 分钟后或重新选择档位时再次尝试。使用搜索建议 16 GB 以上内存，8 GB 内存建议选择“不搜索”。
+**内存：** 不搜索约 1 GB。搜索时会启动多个进程，数量为处理器线程数减 2，每个约占 0.55 GB（关键时）、0.75 GB（全程）或 1.2 GB（深度）；可用内存不足时自动减少进程数，耗时相应增加，内存空出后会自动恢复；仍无法启动时，暂时改用低一档的搜索，并在游戏顶部提示，约 10 分钟后或重新选择档位时再次尝试。使用搜索建议 16 GB 以上内存，8 GB 内存建议选择“不搜索”。
 
 **游戏版本：** 目前仅支持 1.0.1o。据[报道](https://windowsforum.com/news/balatro-1-1-steam-1-0-branch-preserves-legacy-mods.444608/)，1.1 发布后 Steam 会保留可选的 1.0 分支。
 
 1. 安装模组加载环境：
-   - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases)：下载 `lovely-x86_64-pc-windows-msvc.zip`，将其中的 `winmm.dll` 置于 `Balatro.exe` 所在目录。从 0.9.0 或更早版本升级时，须先删除旧的 `version.dll`。如文件被杀毒软件拦截，确认下载自上述页面后，可将游戏目录加入排除项。
-   - [Steamodded](https://github.com/Steamodded/smods/releases)：下载最新版本的 Source code (zip) 并解压，将直接包含 `version.lua` 的那一层文件夹置于 `%AppData%\Balatro\Mods`。没有 `Mods` 文件夹时请新建。
+   - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases)：下载 `lovely-x86_64-pc-windows-msvc.zip`，将其中的 `winmm.dll` 置于 `Balatro.exe` 所在目录（在 Steam 中右键游戏，选择“管理”→“浏览本地文件”）。从 0.9.0 或更早版本升级时，须先删除旧的 `version.dll`。如文件被杀毒软件拦截，确认下载自上述页面后，可将游戏目录加入排除项。
+   - [Steamodded](https://github.com/Steamodded/smods/releases)：下载最新版本的 Source code (zip) 并解压，将直接包含 `version.lua` 的那一层文件夹置于 `%AppData%\Balatro\Mods`（将此路径粘贴到资源管理器的地址栏即可打开）。没有 `Mods` 文件夹时请新建。
 2. 在 [Releases](https://github.com/Garden1ja/Antesight/releases) 页面下载 `Antesight-1.0.3-windows.zip` 并完整解压，将 `Antesight` 文件夹置于 `%AppData%\Balatro\Mods`。也可运行其中的 `1-install.bat`，该脚本会检查上述依赖并完成复制。
    - 请勿使用 Code 菜单中的 Download ZIP：其中不含运行程序与模型。
-   - 安装包未作数字签名。Windows 提示“已保护你的电脑”时，请先核对 Releases 页面给出的 SHA-256，再选择“更多信息”→“仍要运行”。
+   - 安装包未作数字签名。Windows 提示“已保护你的电脑”时，请先核对 Releases 页面给出的 SHA-256（在压缩包所在文件夹打开命令行，运行 `certutil -hashfile 压缩包文件名 SHA256`），再选择“更多信息”→“仍要运行”。
+   - Windows 11 开启“智能应用控制”时，会拦截未签名的程序，且无法单独放行，此时本程序可能无法运行。可在“Windows 安全中心”→“应用和浏览器控制”中查看是否开启；是否关闭请自行决定。
    - 升级时请先关闭游戏，再运行新版的 `1-install.bat`；原有的 `logs` 会保留。
 3. 启动游戏，在对局中按 Esc，即可在菜单底部的 Antesight 一栏中选择模式。
 
@@ -44,7 +45,7 @@ Antesight 是面向《小丑牌》（Balatro）的强化学习模型，针对蓝
 | 局外建议 | 仅在商店、卡包与盲注选择时给出建议，出牌与弃牌阶段不提示 |
 | 自动打牌 | 由模型接管对局，可随时交还。接管后的对局默认不计入玩家存档的统计 |
 
-搜索模式可在同一栏中随时切换。两种建议模式下，搜索仅用于盲注内的决策，因此对“局外建议”不起作用。
+搜索模式可在同一栏中随时切换，正在计算的一步完成后生效。首次启用时需加载约半分钟。两种建议模式下，搜索仅用于盲注内的决策，因此对“局外建议”不起作用。
 
 安装包另附两个程序：
 

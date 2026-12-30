@@ -213,12 +213,12 @@ class Pilot:
 
     def notice(self) -> dict:
         """For az_bot: what the strip adds if there is no memory for the search that is chosen, or, while it thinks, if there is room
-        for less than half of its processes."""
+        for less than three quarters of its processes."""
         if self.short():
             return {"notice": "no memory for the chosen search: a smaller one goes on"}
         s = self.best or (self.workers if self.search in WIDE else None)
         n, all_ = getattr(s, "running", (0, 0))
-        return {"notice": f"little memory: {n} of {all_} search processes, so it is slow"} if 2 * n < all_ else {}
+        return {"notice": f"little memory: {n} of {all_} search processes, so it is slow"} if 4 * n < 3 * all_ else {}
 
     def has(self, search) -> bool:
         """Whether it can search so: it has what that takes, and there was memory for it when it was last tried."""

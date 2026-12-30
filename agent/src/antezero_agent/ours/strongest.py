@@ -17,6 +17,7 @@ import contextlib
 import os
 import re
 import shlex
+import time
 from pathlib import Path
 
 import torch
@@ -40,6 +41,7 @@ class Strongest:
         self.a, self.procs, self.room, self.mine, self.stages = SP.settings(words(file)), procs, room, None, ()
         self.folder = Path(file).resolve().parent
         self.full, self.running = procs, (0, 0)   # (the processes it should have; those it has, and should have)
+        self.count = time.monotonic() + 60   # when it next looks whether there is memory for more processes
         self.lack = 0.0   # until then (time.monotonic) it is not asked: there was no memory for it
         nets = len({name for w in words(file) for name in re.findall(r"[^\s+;]+ckpt[^\s+;]*\.pt", w)})
         self.memory = 0.25 + 0.24 * nets, 0.6 + 0.33 * nets   # (GB of a process, measured with two networks and with four)
@@ -74,10 +76,23 @@ class Strongest:
             os.environ["RAYON_NUM_THREADS"] = rayon
         _W["helpers"] = team
 
+    def grow(self):
+        """If it had to start with fewer processes than it should have, and there is memory now for twice as many or for all of
+        them, ends these: the question starts them anew. It looks once a minute (starting them takes some fifteen seconds)."""
+        n, full = self.running
+        if not (self.mine and self.mine.get("helpers") is not None) or n >= full or time.monotonic() < self.count:
+            return
+        self.count = time.monotonic() + 60
+        more = self.room(full, *self.memory) if self.memory else 0
+        if more > 1 and n + more >= min(2 * n, full):   # (room for `more` beside those that run; it says 1 where there is none)
+            print(f"there is memory again: {min(n + more, full)} processes in place of {n}", flush=True)
+            self.close()
+
     @torch.no_grad()
     def ask(self, kw, loaded, seed, t, n):
         """((action, picks), the record or None) for the decision of the game `loaded` (shop_play.Loaded). kw: the bot's settings
         of the simulator, which must be the search's; (seed, t) names the worlds, as the seed and the step do in the simulator."""
+        self.grow()
         while True:
             try:
                 with self.own():
@@ -93,7 +108,7 @@ class Strongest:
                 self.close()
                 if had == 1 or not SP.no_memory(e):
                     raise
-                self.procs = had // 2
+                self.procs, self.count = had // 2, time.monotonic() + 600   # (not at once as many again)
                 print(f"the search ended ({str(e) or type(e).__name__}); {self.procs} processes go on", flush=True)
 
     def close(self):
