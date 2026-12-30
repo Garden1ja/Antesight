@@ -43,7 +43,9 @@ def game_dir():
 def network_options():
     """The levels: without a search (its own network), at key moments, everywhere (the options in everywhere.txt); and the one of deep.txt, if it is there."""
     nets = ROOT / "models"; more = nets / "deep.txt"
-    return [*(["--deep", str(more)] if more.exists() else []), str(nets / "s1" / "ckpts" / "ckpt_final.pt"), "--head", str(nets / "win_head_s1.pt"), "--solo", str(nets / "w11v_14" / "ckpts" / "ckpt_final.pt"),
+    return [*(["--deep", str(more)] if more.exists() else []), str(nets / "s1" / "ckpts" / "ckpt_final.pt"), "--head", str(nets / "win_head_s1.pt"),
+            "--solo", str(nets / "w17r0" / "ckpts" / "ckpt_final.pt"),
+            "--cb-r1", str(nets / "adv_a2" / "ckpt_final.pt"), str(nets / "w17r0" / "cb-r1_a2.fit.npz"),
             "--best", str(nets / "everywhere.txt"), "--rich", "160", "--use", "1", "--more", "SELECT_BLIND,SKIP_BLIND,REROLL,OPEN", "--int8", "1",
             "--stages", "8:60 8:20 16:1", "--know", "1", "--richer", "1", "--guard", "odds", "--log", str(LOGS)]
 

@@ -1,13 +1,13 @@
 # Antesight 模型许可协议 / Antesight Model License
 
-版本 1.0，2026 年 12 月 28 日。中文在前，英文在后，两种文本含义相同。
-Version 1.0, 28 December 2026. Chinese first, English below; both texts have the same meaning.
+版本 1.1，2026 年 12 月 30 日。中文在前，英文在后，两种文本含义相同。
+Version 1.1, 30 December 2026. Chinese first, English below; both texts have the same meaning.
 
 ## 中文
 
 ### 1. 适用范围
 
-本协议适用于 Antesight 的模型权重（`models/` 中的 `.pt` 文件）、随附的对局记录（`games/`），以及由其生成的内容（合称“本模型”）。程序代码适用 `LICENSE`（MIT 许可证），不受本协议约束。
+本协议适用于 Antesight 的模型权重与校准参数（`models/` 中的 `.pt` 和 `.npz` 文件）、随附的对局记录（`games/`），以及由其生成的内容（合称“本模型”）。程序代码适用 `LICENSE`（MIT 许可证），不受本协议约束。
 
 ### 2. 授权范围
 
@@ -37,7 +37,7 @@ Antesight 为非官方项目，与 LocalThunk、Playstack 无关联。《小丑�
 
 ### 1. Scope
 
-This license applies to the Antesight model weights (the `.pt` files in `models/`), the included game records (`games/`), and content generated from them (together, "the Model"). The program code is covered by `LICENSE` (MIT License) and is not restricted by this license.
+This license applies to the Antesight model weights and calibration parameters (the `.pt` and `.npz` files in `models/`), the included game records (`games/`), and content generated from them (together, "the Model"). The program code is covered by `LICENSE` (MIT License) and is not restricted by this license.
 
 ### 2. Permitted use
 

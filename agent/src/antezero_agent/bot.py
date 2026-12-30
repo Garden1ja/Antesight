@@ -87,6 +87,7 @@ from .ours.branch_gain import forced
 from .ours.ensemble_eval import Ensemble
 from .ours.last_hand import guard
 from .ours.richer import UNSEEN, richer
+from .ours.solo import Solo
 from .playlist import fresh, recorded, rounded, show
 
 LOG_DIR = Path(__file__).resolve().parents[2] / "runs" / "real"
@@ -106,12 +107,12 @@ def load_policy(path, dev):
     return load_net(path, cfg, dev), cfg
 
 
-def load_solo(path, cfg, dev):
+def load_solo(path, cfg, dev, cb_r1=None):
     """The network of the checkpoint `path`, to play in place of the one with config `cfg`: it must see the same game."""
     model, own = load_policy(path, dev)
     if env_kwargs(own) != env_kwargs(cfg):
         raise SystemExit(f"--solo {path} was trained in another environment than the checkpoint")
-    return model
+    return Solo(model, path, *cb_r1, own, dev) if cb_r1 else model
 
 
 def free_memory() -> tuple[float, float] | None:
@@ -281,7 +282,7 @@ class Pilot:
 
     def recognized(self, state: str) -> str:
         """The state dump `state` with the jokers the Amber Acorn turned over face up if they are known."""
-        if not self.known:
+        if not self.known or self.calibrated:
             return state
         s = json.loads(state)
         if not under_the_acorn(s):
@@ -294,6 +295,9 @@ class Pilot:
 
     def recognize(self) -> None:
         """Notes which jokers the simulator turned up since: they are known until the blind is over."""
+        if self.calibrated:
+            self.known.clear()
+            return
         if self.kw.get("know_jokers") and self.env.deck_stats()["ante"] >= 8:
             s = json.loads(self.env._core.state_json())
             if under_the_acorn(s):
@@ -304,8 +308,14 @@ class Pilot:
         info = {"action_mask": e._mask[None].astype(bool), "sel_spec": e._specs[None].copy(), "hand_ctx": e._hctx[None].copy()}
         return policy_inputs(torch.from_numpy(e.obs_buffer[None].copy()), {"selection": e._selbuf[None].copy()}, info, self.dev)
 
+    @property
+    def calibrated(self):
+        return self.search == "none" and isinstance(self.solo, Solo)
+
     def choose(self) -> tuple[int, list[int], float]:
         """The policy's most likely action, its card picks and their probability."""
+        if self.calibrated:
+            return self.solo.choose(*self.inputs())
         model = self.solo if self.solo is not None and self.search == "none" else self.model
         x, mask, spec_t, hctx_t, hctx_np = self.inputs()
         a, lp, _, pk, _, _ = model.act(x, mask, spec_t, hctx_t, hctx_np, amp=self.amp, pick_fn=model.pick_cards, greedy=True)
@@ -372,6 +382,8 @@ class Pilot:
     def overrule(self, a: int, picks: list[int]):
         """((action, picks), why the guard chose them) or the policy's choice and None."""
         act, why = (a, picks), None
+        if self.calibrated:  # cb-r1 was evaluated without the last-hand and money searches
+            return act, why
         best = self.search in STRONGEST
         if self.guard != "none":
             act, why = guard(self.env, act, "short" if best and self.counted else self.guard, f"{self.salt}~{self.decided}" if best else str(self.decided))
@@ -734,11 +746,12 @@ def at_work(a) -> None:
         if path not in policies:
             client.az_bot(status="loading the model...")
             policies[path] = load_policy(path, dev)
-            if a.solo and not advice:
-                policies["solo"] = load_solo(a.solo, policies[path][1], dev)
             print(f"ready on {dev}: {path}", flush=True)
         if advice:   # (the search outside the blinds takes far too long to wait for)
             return Pilot(*policies[path], dev, a.guard, "none" if a.search == "none" else "blind", know=a.know, richer=a.richer)
+        if a.solo and "solo" not in policies:  # advice may have loaded the same main checkpoint first
+            client.az_bot(status="loading the model...")
+            policies["solo"] = load_solo(a.solo, policies[path][1], dev, a.cb_r1)
         return Pilot(*policies[path], dev, a.guard, a.search, workers, a.know, a.rich, a.richer, policies.get("solo"), a.sure,
                      a.use, a.more, best)
 
@@ -822,8 +835,10 @@ def install(a) -> None:
     if a.sure:
         cmd += ["--sure", a.sure]
     if a.solo:
-        load_solo(a.solo, cfg, torch.device("cpu"))
+        load_solo(a.solo, cfg, torch.device("cpu"), a.cb_r1)
         cmd += ["--solo", str(Path(a.solo).resolve())]
+        if a.cb_r1:
+            cmd += ["--cb-r1", *(str(Path(p).resolve()) for p in a.cb_r1)]
     if a.advice:
         advice = "+".join(str(Path(p).resolve()) for p in DE.several(a.advice))
         load_policy(advice, torch.device("cpu"))
@@ -872,6 +887,7 @@ def main(argv=None) -> None:
                     "plays)")
     ap.add_argument("--solo", default="", metavar="CKPT", help="the checkpoint that plays while there is no search "
                     "(default: the one that plays with it)")
+    ap.add_argument("--cb-r1", nargs=2, metavar=("ADVISOR", "FIT"), help="outside-blind advisor and calibration for a two-policy --solo checkpoint")
     ap.add_argument("--device", default="cpu", help="cpu, cuda, ...")
     ap.add_argument("--threads", type=int, default=4, help="CPU threads of the network")
     ap.add_argument("--guard", choices=GUARDS, default="odds", help="the last-hand guard, or none")
@@ -916,6 +932,8 @@ def main(argv=None) -> None:
                     "to open it when it is closed")
     ap.add_argument("--once", action="store_true", help="--replay, --fresh: end when the game is closed after that")
     a = ap.parse_args(argv)
+    if a.cb_r1 and not a.solo:
+        ap.error("--cb-r1 needs --solo")
     if not (a.checkpoint or a.replay):
         ap.error("a checkpoint is needed")
     if a.install or a.only_try:

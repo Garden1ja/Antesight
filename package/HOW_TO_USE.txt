@@ -1,8 +1,8 @@
-Antesight 1.0.3
+Antesight 1.0.4
 A reinforcement learning model for Balatro that recommends actions in the game or plays the run for you.
 
 Requirements: Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. Python is included, and no
-dedicated graphics card is required. Installing needs about 2.5 GB of free disk space. We recommend 16 GB of memory or more for search.
+dedicated graphics card is required. Installing needs about 3 GB of free disk space. We recommend 16 GB of memory or more for search.
 
 
 1. Installation
@@ -11,10 +11,10 @@ dedicated graphics card is required. Installing needs about 2.5 GB of free disk 
    Lovely       https://github.com/ethangreen-dev/lovely-injector/releases
                 Download lovely-x86_64-pc-windows-msvc.zip and extract winmm.dll into the folder that contains Balatro.exe.
                 If you are upgrading from Lovely 0.9.0 or earlier, delete version.dll first.
-                If your antivirus program blocks the file, make sure it came from the page above, then add the game folder to the exclusions.
+                If security software blocks the file, check the download source and the quarantine log.
    Steamodded   https://github.com/Steamodded/smods/releases
                 Download "Source code (zip)" of the latest release and unzip it. Move the folder that directly contains
-                version.lua into %AppData%\Balatro\Mods. Create the Mods folder if it does not exist.
+                version.lua into %AppData%\Balatro\Mods. Paste the path into the File Explorer address bar. Create Mods if needed.
 2. Place the Antesight folder in %AppData%\Balatro\Mods and start the game.
    Alternatively, run 1-install.bat. It checks for Lovely and Steamodded, then copies the files.
    If Windows shows "Windows protected your PC", first compare the file with the SHA-256 on the download page
@@ -34,12 +34,15 @@ Press Esc during a run. Antesight is at the bottom of the menu.
 The search mode can be changed at any time; the change takes effect after the step being calculated:
 
                  Win rate (Blue Deck, Gold Stake)               Time
-   No search     85.5% (131,072 runs, longest streak 61)        instant
+   No search     89.50% (131,072 runs, longest streak 77)        instant
    Key moments   91.9% (8,192 runs, longest streak 86)          searches only while the win is not yet secure, then about 2 seconds on average
    Everywhere    95.9% (4,096 runs, longest streak 99)          about 1–4 seconds per decision on average
    Deep          97.4% (1,024 runs, longest streak 144)          1–2 minutes per decision on average, up to about 7 minutes
 
-Times were measured on a CPU with 8 cores and 16 threads (AMD Ryzen 7 8845H). The first use needs about half a minute to load, on a hard disk possibly minutes.
+The table shows Auto-play in the simulator. Standard errors in table order are about 0.08, 0.30, 0.31 and 0.50 percentage points.
+Version 1.0.4 updates No search in Auto-play. Advice still uses the previous network and may suggest different actions.
+Deep was measured with the 1.0.0 settings. Since 1.0.1 it does less work when the hand has more than 10 cards.
+Search times were measured on a CPU with 8 cores and 16 threads (AMD Ryzen 7 8845H). The first use needs about half a minute to load, on a hard disk possibly minutes.
 A run with deep search usually takes several hours. In the advice modes, search is used only inside blinds, so it has no effect in Outside blinds mode.
 By default, the run stops counting toward your profile once the model takes over. This can be changed in Mods > Antesight > Config.
 
@@ -54,7 +57,7 @@ They begin when the game is at the main menu and stop when the console window or
 
 4. Memory use
 
-   About 1 GB without search. Search starts several processes, two fewer than the CPU has threads. Each uses about 0.55 GB (Key moments),
+   About 1.3 GB without search. Search starts several processes, two fewer than the CPU has threads (at least 1 and at most 61). Each uses about 0.55 GB (Key moments),
    0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer;
    it starts more once memory is free again.
    If even one process cannot start, it uses a lower search level, says so at the top of the game, and tries again
@@ -67,7 +70,7 @@ They begin when the game is at the main menu and stop when the console window or
    - Antesight is missing from the menu: Lovely or Steamodded is not installed correctly. Run 1-install.bat to see the result of the check.
    - The program does not start, or stops: the reason is in the logs folder in the Antesight folder, and in the window named Antesight bot
      in the taskbar.
-   - "The program is missing": you downloaded the source code. Download Antesight-1.0.3-windows.zip from
+   - "The program is missing": you downloaded the source code. Download Antesight-1.0.4-windows.zip from
      https://github.com/Garden1ja/Antesight/releases.
    - Only version 1.0.1o of the game is supported. With another version, the program may stop or give wrong advice.
    - To uninstall, delete the Antesight folder in the Mods folder.
@@ -78,7 +81,7 @@ They begin when the game is at the main menu and stop when the console window or
 6. License
 
    The program code is based on the open-source project AnteZero by namecallfilter (MIT License, see the licenses folder).
-   The model weights are covered by a separate license (MODEL_LICENSE.md): personal use, research, evaluation and content creation are
+   The model weights, calibration parameters and included game records are covered by a separate license (MODEL_LICENSE.md): personal use, research, evaluation and content creation are
    permitted. Without permission, you may not publish the model under another name, redistribute it on other platforms, or use it to
    distill, imitate or initialize other models.
    Antesight is an unofficial project and is not affiliated with LocalThunk or Playstack.
