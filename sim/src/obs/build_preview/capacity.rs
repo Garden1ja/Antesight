@@ -196,7 +196,10 @@ fn pool_into_deck(areas: &mut Areas, seed: u64) {
 		c.wheel_flipped = false;
 		c.forced = Forced::No;
 	}
-	areas.deck.sort_by_key(canon_key);
+	// Equal faces can still have different original suits, which break ties
+	// when the sampled hand is sorted. Match hidden-state resampling before
+	// renumbering, so a stable sort cannot carry draw order into a preview.
+	areas.deck.sort_by_key(|c| (canon_key(c), c.core.id));
 	renumber(&mut areas.deck, PREVIEW_CARD_IDS);
 	rng::splitmix_shuffle(&mut areas.deck, seed);
 }

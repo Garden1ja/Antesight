@@ -8,6 +8,28 @@ use sim::{Action, Card, Kind, num, obs};
 use crate::{first_shop, first_shops, item_preview, pluto_for_sale};
 
 #[test]
+fn a_preview_cannot_keep_the_draw_order_of_matching_faces() {
+	use sim::data::Suit;
+
+	let mut g = first_shop("CAP", 0);
+	let boss = g.blind_select.boss;
+	let deck = &mut g.areas.deck;
+	let id = deck[1].core.id;
+	deck[1] = deck[0];
+	deck[1].core.id = id;
+	deck[0].orig_suit = Suit::Hearts;
+	deck[1].orig_suit = Suit::Spades;
+	let mut swapped = g.clone();
+	swapped.areas.deck.swap(0, 1);
+	for seed in 0..8 {
+		let a = obs::virtual_round(g.clone(), boss, seed);
+		let b = obs::virtual_round(swapped.clone(), boss, seed);
+		assert_eq!(a.areas.deck, b.areas.deck);
+		assert_eq!(a.areas.hand.cards, b.areas.hand.cards);
+	}
+}
+
+#[test]
 fn capacity_orders_jokers_and_counts_grabber() {
 	// At a shop: a x3 joker adds more than a +4 mult joker, which adds
 	// something; Grabber adds a hand and nothing else.

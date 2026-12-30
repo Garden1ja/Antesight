@@ -40,6 +40,7 @@ The search mode can be changed at any time; the change takes effect after the st
    Deep          97.4% (1,024 runs, longest streak 144)          1–2 minutes per decision on average, up to about 7 minutes
 
 The table shows Auto-play in the simulator. Standard errors in table order are about 0.08, 0.30, 0.31 and 0.50 percentage points.
+The table uses results from before a fix in 1.0.4. In earlier builds, the order of matching cards in the draw pile could affect the score estimate. The full evaluation has yet to be repeated with the fix.
 Version 1.0.4 updates No search in Auto-play. Advice still uses the previous network and may suggest different actions.
 Deep was measured with the 1.0.0 settings. Since 1.0.1 it does less work when the hand has more than 10 cards.
 Search times were measured on a CPU with 8 cores and 16 threads (AMD Ryzen 7 8845H). The first use needs about half a minute to load, on a hard disk possibly minutes.

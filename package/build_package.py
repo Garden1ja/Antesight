@@ -5,6 +5,7 @@
 OUT is a new folder, itself a mod: it goes into the game's Mods folder. Zip it to publish it.
 PYTHON: a portable Python with torch, numpy, httpx, pyyaml and the simulator (antezero_sim.pyd, built from sim/py); made from python.org's and PyPI's files.
 MODELS: the networks that run.py and models/everywhere.txt name. GAMES: the recorded runs that run.py replays.
+Use --sim PATH to replace an older runtime extension with the current build of sim/py.
 With --base-models, reuse the packaged search files from a verified previous release unchanged.
 The program and the mod are those of the repository this file is in. Nothing of the game's own files and nothing of others' mods is ever copied."""
 import argparse
@@ -52,6 +53,7 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--python", required=True)
     ap.add_argument("--models", required=True)
+    ap.add_argument("--sim", type=Path, help="newly compiled antezero_sim.pyd for a reused Python runtime")
     ap.add_argument("--base-models", type=Path, help="models directory of the previous Windows package (search only)")
     ap.add_argument("--search-w17r0", action="store_true", help="experimental: use w17r0 for --small and --voter in both searches")
     ap.add_argument("--games", required=True)
@@ -59,9 +61,14 @@ def main():
     ap.add_argument("--deep", default=str(ROOT / "models" / "deep.txt"), help="the options of the deep search (\"\": a package without it)")
     a = ap.parse_args()
     out, models = Path(a.out), Path(a.models)
+    sim = a.sim or Path(a.python) / "Lib/site-packages/antezero_sim.pyd"
+    if hashlib.sha256(sim.read_bytes()).hexdigest() == "360090cd35639782e8b8c95167d6c34cdb985988c116a4b135ab21c1152bf1ec":
+        ap.error("the 1.0.3 simulator lacks the preview fix. Rebuild sim/py and specify --sim")
     out.mkdir(parents=True)   # (never into one that is there)
     tree(a.python, out / "python", OURS)
     site = out / "python" / "Lib" / "site-packages"
+    if a.sim:
+        shutil.copy2(sim, site / "antezero_sim.pyd")
     tree(ROOT / "agent" / "src" / "antezero_agent", site / "antezero_agent")
     tree(ROOT / "bridge" / "src" / "antezero_bridge", site / "antezero_bridge")
     for f in (ROOT / "mod").iterdir():   # (the whole folder is the mod)

@@ -19,6 +19,8 @@ The mod recommends an action at each decision or plays the run for you. It runs 
 
 All tests were run in the simulator on Blue Deck, Gold Stake. Seeds were not screened, and each seed was played once. Streaks are counted by seed number for No search and Deep, and in test order for the other two modes. Approximate standard errors, in table order, are 0.08, 0.30, 0.31 and 0.50 percentage points. Search times were measured on an AMD Ryzen 7 8845H (8 cores, 16 threads); older CPUs are slower. A run with deep search usually takes several hours. Since version 1.0.1, deep search does less work when the hand has more than 10 cards. The deep search result above was measured with the settings of 1.0.0.
 
+The table uses results from before a fix in 1.0.4. In earlier builds, the order of matching cards in the draw pile could affect the score estimate. The full evaluation has yet to be repeated with the fix.
+
 [Changes in 1.0.4](CHANGELOG.md)
 
 ## Installation
@@ -59,7 +61,7 @@ The package also contains two scripts:
 ## How the 223-win streak was obtained
 
 - **Simulation and replay.** The runs were first played in the simulator, then replayed step by step in the real game from the same seeds. At every step the game state was checked against the simulator.
-- **Hidden information.** All runs used the Everywhere search mode. The model does not use information hidden from the player, such as deck order or future shops. No run was reloaded or restarted, except for the 25 reruns described below.
+- **Hidden information.** All runs used the Everywhere search mode. Search resamples the draw pile and future shops. We have not established whether the score estimate issue described above changed any decisions in these 223 runs. No run was reloaded or restarted, except for the 25 reruns described below.
 - **Seed screening.** We first used several networks without search to estimate the difficulty of 512,000 consecutively numbered seeds. The search runs then began with the ranges that had the highest predicted win rates. In each range, the seeds most likely to be lost were played first, and the range was dropped after a loss. Of these 4,287 runs, 3,684 (85.9%) were won; hard seeds are overrepresented among them, so this rate is not comparable to the win rates above. The longest range without a loss covers 223 consecutive seed numbers, with none skipped.
 - **Reruns.** An early version of the search had a defect that indirectly used information hidden from the player in the first two antes. After the fix, each of the 25 affected runs was rerun once, and all 25 were won. The published streak uses these reruns.
 - **Human record.** The longest public human streak we found is 152 wins on Blue Deck, Gold Stake, by the streamers so__stupid, pugman296 and its__kirsten, playing together ([stream title of 28 September 2026](https://streamervitals.com/so__stupid/streams)). The conditions differ, so the two streaks are not directly comparable.
