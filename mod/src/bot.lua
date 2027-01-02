@@ -204,7 +204,7 @@ local function setup()
   local came, folder = own()
   if came then
     local deep = love.filesystem.getInfo(folder .. '/models/deep.txt') ~= nil
-    installed = {command = came, search = 'none', everywhere = true, best = true, deep = deep, ended = folder .. '/logs/ended.txt'}
+    installed = {command = came, search = 'none', deep = deep, ended = folder .. '/logs/ended.txt'}
     return installed
   end
   local ok, c = pcall(JSON.decode, love.filesystem.read('antezero.json') or '')
@@ -217,28 +217,19 @@ local function command()
   return type(c) == 'string' and c or nil
 end
 
--- How the agent looks ahead before it decides: 'none', 'key' (inside the blinds and outside, while the run is not safe
--- yet) or 'all' (everywhere; 'best', the strongest, in its place where the agent has it); 'blind' (inside the blinds) in
--- place of these two if it cannot search everywhere. It is the player's setting, for all runs, and as installed until they choose one (nil: nothing says, and the agent does as
--- it was started; its default is 'none'). The agent asks at every decision.
-local SEARCHES = {
-  deep = {{'none', 'No search'}, {'key', 'Key moments'}, {'best', 'Everywhere'}, {'deep', 'Deep'}},
-  best = {{'none', 'No search'}, {'key', 'Key moments'}, {'best', 'Everywhere'}},
-  [true] = {{'none', 'No search'}, {'key', 'Key moments'}, {'all', 'Everywhere'}},
-  [false] = {{'none', 'No search'}, {'blind', 'In blinds'}},
-}
+-- Migrate saved mode names before the UI or the agent sees them.
+local modes = {{'none', 'No search'}, {'light', 'Light search'}, {'medium', 'Search'}}
+local with_deep = {modes[1], modes[2], modes[3], {'deep', 'Experimental deep search'}}
 local function searches()
   local c = installed or setup()
-  if c.everywhere == true and c.best == true then return c.deep == true and SEARCHES.deep or SEARCHES.best end
-  return SEARCHES[c.everywhere == true]
+  return c.deep == true and with_deep or modes
 end
 
--- The search `v` as it is offered here (another version's or installation's choice is the nearest one), nil if unknown.
 local function known(v)
-  if v ~= 'none' and v ~= 'blind' and v ~= 'key' and v ~= 'all' and v ~= 'best' and v ~= 'deep' then return end
-  local s = searches()
-  for _, m in ipairs(s) do if m[1] == v then return v end end
-  return ((v == 'all' or v == 'best' or v == 'deep') and s[3] or s[2])[1]
+  if v == 'key' or v == 'blind' then v = 'light' end
+  if v == 'best' or v == 'all' then v = 'medium' end
+  for _, m in ipairs(searches()) do if m[1] == v then return v end end
+  if v == 'deep' then return 'medium' end
 end
 
 function B.search() return known(cfg.search) or known((installed or setup()).search) end
@@ -454,7 +445,7 @@ local function choice(name, value, text, ref, lit, can, w, h)
     {n = G.UIT.C, config = {id = name .. '_' .. value, align = 'cm', minw = w, minh = h, padding = 0.05, r = 0.1, hover = can, shadow = can,
                             colour = lit and G.C.RED or G.C.BLACK, ref_table = ref,
                             button = can and name or nil, func = can and name .. '_look' or nil}, nodes = {
-      {n = G.UIT.T, config = {text = A.own(text), scale = h > 0.5 and 0.35 or 0.3, colour = can and G.C.UI.TEXT_LIGHT or G.C.UI.TEXT_INACTIVE}},
+      {n = G.UIT.T, config = {text = A.own(text), scale = value == 'deep' and 0.25 or h > 0.5 and 0.35 or 0.3, colour = can and G.C.UI.TEXT_LIGHT or G.C.UI.TEXT_INACTIVE}},
     }},
   }}
 end
@@ -466,7 +457,7 @@ local function mode_node()
                        B.protected and 'The run no longer counts'
                        or cfg.count and 'Auto-play: the run counts (Mods > Antesight > Config)'
                        or 'Auto-play: from there the run does not count (Mods > Antesight > Config)',
-                       'Search: stronger and slower. Key moments: while the run is not safe yet. Advice: only in blinds'}
+                       'Deep is experimental. Not recommended for everyday play.'}
   if G.VERSION and not G.VERSION:find(MADE_FOR, 1, true) then
     info[#info+1] = A.own('Made for Balatro %s. This is %s: it may stop or give wrong advice'):format(MADE_FOR, G.VERSION)
   end
@@ -475,10 +466,11 @@ local function mode_node()
     buttons[i] = choice('azb_mode', m[1], m[2], {mode = m[1]}, B.mode() == m[1], m[1] == 'off' or not why, 1.55, 0.6)
   end
   looks[1] = {n = G.UIT.C, config = {align = 'cm', padding = 0.05}, nodes = {
-    {n = G.UIT.T, config = {text = A.own('Search'), scale = 0.3, colour = G.C.UI.TEXT_LIGHT}},
+    {n = G.UIT.T, config = {text = A.own('Search mode'), scale = 0.3, colour = G.C.UI.TEXT_LIGHT}},
   }}
   for i, m in ipairs(searches()) do
-    looks[i + 1] = choice('azb_search', m[1], m[2], {search = m[1]}, lit_search(m[1]), not why, 1.4, 0.45)
+    local row = looks
+    row[#row + 1] = choice('azb_search', m[1], m[2], {search = m[1]}, lit_search(m[1]), not why, m[1] == 'deep' and 2.55 or 1.45, 0.45)
   end
   for i, text in ipairs(info) do
     lines[i] = {n = G.UIT.R, config = {align = 'cm', minh = 0.05}, nodes = {
@@ -620,6 +612,7 @@ function B.tick()
   end
   if B.advising then A.tick() elseif B.show and B.show.look then look_ahead() end
   local line, rows
+  local fallback = B.notice == 'Deep search could not start. Using Search.' or B.notice == 'Low memory before deep search. Using Search.' or B.notice == 'Deep search ran out of memory. Using No search.'
   if B.advising then
     rows, line = A.rows(B.status), ''
     for _, row in ipairs(rows) do
@@ -629,6 +622,13 @@ function B.tick()
   elseif not B.active then line = A.own(B.status or '') .. (B.protected and not B.show and A.own('   (this run does not count)') or '')
   elseif win_screen() then line = A.own('won the run') -- OURS: the bot stops at the win (not trained for Endless Mode)
   elseif paused() then line = A.own('paused (close the menu to go on)')
+  elseif fallback then
+    line = B.last or A.own(B.status or '')
+    if B.show then line = A.own(B.notice)
+    else
+      rows = {{{line, 'TEXT_LIGHT'}}, {{A.own(B.notice), 'TEXT_LIGHT'}}}
+      line = line .. '\n' .. A.own(B.notice)
+    end
   elseif not B.last then line = A.own(B.status or '')
   elseif B.thinking and now() - B.thinking > 0.7 then line = B.last .. '   ' .. A.own('thinking...') .. ((B.switching or B.notice) and '   ' .. A.own(B.switching and SWITCHING or B.notice) or '')
   else line = B.last .. (B.notice == NO_ROOM and '   ' .. A.own(NO_ROOM) or '') end   -- (such a search answers at once)
@@ -662,6 +662,9 @@ SMODS.current_mod.config_tab = function()
   return {n = G.UIT.ROOT, config = {align = 'cm', padding = 0.1, colour = G.C.CLEAR}, nodes = {
     create_option_cycle({label = A.own('Search (stronger, pauses to think)'), scale = 0.8, w = 4, options = looks, opt_callback = 'azb_bot_search',
                          current_option = look}),
+    {n = G.UIT.R, config = {align = 'cm'}, nodes = {
+      {n = G.UIT.T, config = {text = A.own('Deep is experimental. Not recommended for everyday play.'), scale = 0.26, colour = G.C.UI.TEXT_LIGHT}},
+    }},
     create_toggle({label = A.own('Bot runs count'), ref_table = cfg, ref_value = 'count',
                    info = {A.own('Wins, losses, stats, stake progress, unlocks, discoveries'), A.own('and achievements are saved to your profile')}}),
     create_option_cycle({label = A.own('Bot speed'), scale = 0.8, options = names, opt_callback = 'azb_bot_speed', current_option = at}),
@@ -705,7 +708,7 @@ end
 
 AZB.rpc.register({
   name = 'az_bot',
-  description = "The agent's turn at the run on screen, if it has one: to play it (`active`) or to advise (`advice`; only `outside` the blinds, or on everything; then also the `key` of the state the game is in, if it is not at work, whether that state can be read, `settled`, and whether advice for it is `shown`), whether the win screen is open (`won`), how it is to `search` (none, blind, all), and (with `run`) whether a menu was open since the last such call (`interrupted`); `status` is shown while it plays, with a `notice` behind it, `stop` ends its turn with that text",
+  description = "The agent's turn at the run on screen, if it has one: to play it (`active`) or to advise (`advice`; only `outside` the blinds, or on everything; then also the `key` of the state the game is in, if it is not at work, whether that state can be read, `settled`, and whether advice for it is `shown`), whether the win screen is open (`won`), how it is to `search` (none, light, medium, deep), and (with `run`) whether a menu was open since the last such call (`interrupted`); `status` is shown while it plays, with a `notice` behind it, `stop` ends its turn with that text",
   schema = {
     status = {type = 'string', required = false},
     notice = {type = 'string', required = false},

@@ -41,12 +41,12 @@ def game_dir():
 
 
 def network_options():
-    """The levels: without a search (its own network), at key moments, everywhere (the options in everywhere.txt); and the one of deep.txt, if it is there."""
+    """The levels: no search, light, medium and optional experimental deep search."""
     nets = ROOT / "models"; more = nets / "deep.txt"
     return [*(["--deep", str(more)] if more.exists() else []), str(nets / "s1" / "ckpts" / "ckpt_final.pt"), "--head", str(nets / "win_head_s1.pt"),
             "--solo", str(nets / "w17r0" / "ckpts" / "ckpt_final.pt"),
             "--cb-r1", str(nets / "adv_a2" / "ckpt_final.pt"), str(nets / "w17r0" / "cb-r1_a2.fit.npz"),
-            "--best", str(nets / "everywhere.txt"), "--rich", "160", "--use", "1", "--more", "SELECT_BLIND,SKIP_BLIND,REROLL,OPEN", "--int8", "1",
+            "--rich", "160", "--use", "1", "--more", "SELECT_BLIND,SKIP_BLIND,REROLL,OPEN", "--int8", "1",
             "--stages", "8:60 8:20 16:1", "--know", "1", "--richer", "1", "--guard", "odds", "--log", str(LOGS)]
 
 
@@ -296,9 +296,13 @@ def replay(args):
 def fresh(args):
     n = int(args[0]) if args else ask(t("连续打几局新的（蓝色牌组，金注）", "How many new runs (Blue Deck, Gold Stake)"), 10, 1, 9999)
     speed = float(args[1]) if len(args) > 1 else ask(t("倍速，乘在游戏自己的速度设置上", "Speed, times the game's own"), 2.0, 0.5, 16, float)
-    levels = ["none", "key", "best"] + ["deep"] * (ROOT / "models" / "deep.txt").exists()
-    said = (t("搜索：1 不搜索（最快）  2 关键时  3 全程（平均一步约 1–4 秒）", "Search: 1 none (fastest)  2 key moments  3 everywhere (about 1–4 seconds a step on average)")
-            + (t("  4 深度（平均一步 1–2 分钟）", "  4 deep (1–2 minutes a step on average)") if len(levels) > 3 else "") + "\n" + t("选哪个", "Which"))
+    levels = ["none", "light", "medium"]
+    said = t("1 不搜索    2 轻度搜索（约 5 秒）    3 搜索（约 20 秒）",
+             "1 No search    2 Light search (5 s)    3 Search (20 s)")
+    if (ROOT / "models" / "deep.txt").is_file():
+        levels.append("deep")
+        said += t("    4 实验性深度搜索（不推荐日常使用）", "    4 Experimental deep search (not recommended for everyday play)")
+    said += "\n" + t("选哪个", "Which")
     search = args[2] if len(args) > 2 else levels[ask(said, 1, 1, len(levels)) - 1]
     return watch([*network_options(), "--search", search, "--fresh", str(n), "--speed", str(speed)])
 

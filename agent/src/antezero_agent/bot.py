@@ -29,21 +29,8 @@ played. `odds` (the default): `short`, and where no play is certain to clear, th
 blind clearly more often than the policy's choice, counted in worlds drawn anew from what the player can see. The win
 rate of such runs is the model's with the guard, not the model's. `--guard none` turns it off.
 
-The search inside a blind (docs/03 sections 41 and 43, ours.blind_play; `--search blind`) may take the
-policy's place while two or more hands are left: the policy's choice is played to the end of the blind in 32 worlds
-drawn anew from what the player can see (the simulator's copy of the game with its hidden state drawn again); if it
-does not beat the blind in all of them, the other candidates are played in the same worlds and one that beats it in 2
-or more worlds more is taken. In 1,920 simulated games it won 3.2 points more (docs/03 section 43). A decision it
-searches takes about 20 s of one core (of several checkpoints the first one plays the worlds alone). `--search none`,
-the default, turns it off. `--search all` (docs/03 section 55, ours.shop_play) searches inside and outside the blinds, and judges
-every world by the win head's chance to win the run where the blind is beaten: the strongest setting and the slowest.
-`--search key` (section 70) is the same search where the run is not safe yet: it first plays only the policy's choice in
-a few worlds, and lets it stand where the chance to win is high enough already (KEY); most of the gain in about a third
-of the time. `--search best` (section 173, ours.strongest; needs --best) decides as the simulator's strongest games do, whose win
-rate is told: with the options in the file --best names, of which the search looks several blinds ahead, plans the blind that is on
-and weighs what it would do a second time. The player can choose another in the run's options menu at any time, which counts from
-the next decision on; `key` and `all` are offered there if the bot was installed with --head (`best` in place of `all` with --best),
-`blind` if not.
+Auto-play supports none, light, medium (Search) and deep (experimental).
+Changes apply at the next decision. Blue Deck on Gold Stake uses fa3 except in deep mode.
 
 `--know 1` (docs/03 section 62): under the Amber Acorn, which turns the jokers over and shuffles them, a joker is known
 again once a hand has shown what it does and no other face-down one did the same, as a careful player would see it. In
@@ -88,13 +75,14 @@ from .ours.ensemble_eval import Ensemble
 from .ours.last_hand import guard
 from .ours.richer import UNSEEN, richer
 from .ours.solo import Solo
+from .ours import timed
 from .playlist import fresh, recorded, rounded, show
 
 LOG_DIR = Path(__file__).resolve().parents[2] / "runs" / "real"
 GUARDS = ("odds", "short", "none")
-SEARCHES = ("deep", "best", "all", "key", "blind", "none")
-STRONGEST = ("best", "deep")   # those of ours.strongest
-WIDE = ("all", "key")    # those of ours/shop_play.py, which need the win head
+SEARCHES = ("none", *timed.LIMITS, "deep")
+STRONGEST = ("deep",)   # those of ours.strongest
+WIDE = tuple(timed.LIMITS)    # those of ours/shop_play.py, which need the win head
 AGAIN = 600.0   # seconds until a search that had no memory is tried again
 REST = 120.0   # seconds after its last turn at playing until the processes of the searches end and give their memory back
 KEY = "0.97,0.9,0.95"    # shop_play's --sure for the search `key` (docs/03 section 70)
@@ -149,6 +137,16 @@ class Everywhere:
         """The processes it has, and should have."""
         return (self.workers.procs, self.args[-1]) if self.workers else (0, 0)
 
+    def timed_team(self):
+        if self.workers is None:
+            *args, procs = self.args
+            memory = free_memory()
+            if memory and min(memory) < 4.2:
+                return None
+            count = room(min(4, procs), each=0.75, aside=0.80, keep=3.5)
+            self.workers = shop_play.Workers(*args, count)
+        return self.workers
+
     def make(self, *loaded):
         if self.workers is None:
             *args, procs = self.args
@@ -199,11 +197,13 @@ class Pilot:
         self.search_n = Counter()   # what the search did in this run
         self.salt = int.from_bytes(os.urandom(6), "little")  # the worlds' names: a stream of their own
         self.width = None
-        self.strong = best if isinstance(best, dict) else {"best": best} if best else {}   # ours.strongest.Strongest, for the searches STRONGEST
+        self.strong = best if isinstance(best, dict) else {"deep": best} if best else {}   # ours.strongest.Strongest, for the searches STRONGEST
         self.last = None       # (for it) the last hand of the run: what the env was loaded from, and the action
         self.then = None       # (for it) what a joker was sold for: the next decision
         self.counted = False   # (for it) the decision, on the last hand of a blind, was made in worlds that some candidate beats
         self.ready = False   # whether the searches' worlds and settings are this pilot's
+        self.start_failed = False
+        self.deep_fallback = None
         self.wanted = search   # the search the player chose; `search` is a smaller one while there is no memory for it
         self.set_search(search)
 
@@ -215,6 +215,10 @@ class Pilot:
     def notice(self) -> dict:
         """For az_bot: what the strip adds if there is no memory for the search that is chosen, or, while it thinks, if there is room
         for less than three quarters of its processes."""
+        if self.wanted == "deep" and self.start_failed and self.search == "medium":
+            return {"notice": "Deep search could not start. Using Search."}
+        if self.wanted == "deep" and self.short():
+            return {"notice": "Low memory before deep search. Using Search." if self.search == "medium" else "Deep search ran out of memory. Using No search."}
         if self.short():
             return {"notice": "no memory for the chosen search: a smaller one goes on"}
         s = self.best or (self.workers if self.search in WIDE else None)
@@ -235,10 +239,12 @@ class Pilot:
         """Searches so from the next decision on, as the player chose in the game; inside the blinds only if it cannot
         everywhere. Returns whether this changes anything. (An older mod says True or False, which is no choice.)
         A search there was no memory for is tried again when the player chooses anew, and after AGAIN seconds."""
-        if search not in SEARCHES:
+        if search not in SEARCHES and search != "blind":
             return False
         if search != self.wanted:
             self.wanted = search
+            self.start_failed = False
+            self.deep_fallback = None
             for s in (*self.strong.values(), self.workers):
                 if s is not None:
                     s.lack = 0.0
@@ -247,15 +253,24 @@ class Pilot:
     def settle(self) -> bool:
         """Takes the search the player chose, or the nearest one it can. Returns whether this changes anything."""
         search = self.wanted
-        if search == "deep" and not self.has(search):
-            search = "best"
-        if search == "best" and not self.has(search):
-            search = "key" if "best" in self.strong else "all"
+        if search == "deep":
+            strong = self.strong.get("deep")
+            if not self.deep_fallback:
+                if not self.has("deep"):
+                    self.deep_fallback = "medium"
+                elif getattr(strong, "mine", None) is None and hasattr(strong, "memory"):
+                    free = free_memory()
+                    if free and any(space < need + 1.5 for space, need in zip(free, strong.memory)):
+                        self.deep_fallback = "medium"
+            search = self.deep_fallback or "deep"
         if search in WIDE and not self.has(search):
-            search = "blind"
+            search = "none" if search in timed.LIMITS else "blind"
         was, self.search = self.search, search
         if search != was:
-            self.then = None   # (what another search sold a joker for is out of date by the time that one is back)
+            self.then = None
+            self.last = None
+            self.counted = False
+            self.known.clear()
         if search not in ("none", *STRONGEST) and not self.ready:  # the worlds and the settings of docs/03 section 43
             self.ready = True
             if blind_search._W.get("kw") != self.kw:   # another checkpoint's
@@ -268,7 +283,7 @@ class Pilot:
                                                         more=self.more),
                                    vote=self.model if isinstance(self.model, Ensemble) else Ensemble([self.model]))
         if self.ready:
-            blind_search._W["a"].sure = KEY if self.search == "key" else self.sure
+            blind_search._W["a"].sure = self.sure
         return self.search != was
 
     def load(self, state: str, steamodded: bool, reordered: bool) -> list[str]:
@@ -310,7 +325,7 @@ class Pilot:
 
     @property
     def calibrated(self):
-        return self.search == "none" and isinstance(self.solo, Solo)
+        return self.search in ("none", *timed.LIMITS) and isinstance(self.solo, Solo)
 
     def choose(self) -> tuple[int, list[int], float]:
         """The policy's most likely action, its card picks and their probability."""
@@ -333,15 +348,7 @@ class Pilot:
         if self.search == "none":
             return (a, picks), None
         if self.search in STRONGEST:
-            try:
-                return self.strongest(a, picks)
-            except (MemoryError, OSError, RuntimeError) as e:
-                if not shop_play.no_memory(e):
-                    raise
-                print(f"no memory for the strongest search ({str(e) or type(e).__name__}); a smaller one goes on", flush=True)
-                self.best.lack = time.monotonic() + AGAIN
-                self.settle()
-                return self.research(a, picks)
+            return self.strongest(a, picks)
         if self.search in WIDE:
             try:
                 new, rec = shop_play.search_loaded(self.env, self.inputs(), self.search_n, self.salt + self.decided,
@@ -414,9 +421,21 @@ class Pilot:
         if not self.env.action_masks().any():
             return None
         self.decided += 1
+        started = time.monotonic()
         a, picks, p = self.choose()
-        (a, picks), self.searched = self.research(a, picks)
-        (a, picks), self.guarded = self.overrule(a, picks)
+        if self.search in timed.LIMITS:
+            self.guarded = self.searched = self.looked = None
+            try:
+                (a, picks), self.searched = timed.select(self, a, picks, started)
+            except (MemoryError, RuntimeError, OSError) as err:
+                if not shop_play.no_memory(err):
+                    raise
+                self.workers.lack = time.monotonic() + AGAIN
+                self.workers.close()
+                self.settle()
+        else:
+            (a, picks), self.searched = self.research(a, picks)
+            (a, picks), self.guarded = self.overrule(a, picks)
         info = self.take(a, picks)
         if info["illegal"]:
             who = "the guard" if self.guarded else "the search" if self.searched else "the policy"
@@ -547,6 +566,10 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
     stale = True              # the game is to be read anew: at the start, and after a menu was open
     won_next = False          # the action being sent wins the run, if the simulator is right
     decisions = 0
+    link = None
+    if isinstance(pilot, Pilot) and run["back"] == "b_blue" and int(run["stake"]) == 8:
+        from .fa3_link import Link
+        link = Link()
     cards = Arrangement()     # how the policy has the jokers and the hand, which are moved in the game only as needed
     think = 0.0               # seconds the decision took
     try:
@@ -562,16 +585,26 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
             if pilot.set_search(s.get("search")):   # chosen in the menu: from the next decision on
                 print(f"[{run['seed']}] search: {pilot.search}", flush=True)
                 log.write(search=pilot.search)
+                if isinstance(pilot, Pilot) and (s.get("search") or pilot.short()):
+                    # Refresh the banner before a slow decision. Do not consume a menu interruption.
+                    client.az_bot(status="thinking...", **pilot.notice())
                 if pilot.search not in WIDE and pilot.workers is not None:
                     pilot.workers.close()
                 for kind, strong in pilot.strong.items():
                     if kind != pilot.search:
                         strong.close()
             if stale:
+                # The cached dump already includes the last successfully sent action.
+                if seen is not None:
+                    seen = env.canonical()
                 env.refresh()
                 expected = None
             game = env.canonical()
             if stale and game != seen:  # the player changed something: decide anew
+                if seen is not None and isinstance(pilot, Pilot):
+                    pilot.then = None  # the same shop slot may now contain a different item
+                    pilot.last = None
+                if link: link.invalidate()
                 plan, reordered = [], False
                 cards.forget()
             seen, stale = game, False
@@ -600,7 +633,9 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
                     arranged = az.Game("BOT", run["back"], int(run["stake"]))
                     arranged.load_state(view)
                     arranged.steamodded = steamodded
-                plan, name, prob, why, found = pilot.load(view, steamodded, reordered), "", 1.0, None, None
+                actor = link.route(pilot, arranged) if link else pilot
+                state_for_actor = arranged.state_json() if actor is link else view
+                plan, name, prob, why, found = actor.load(state_for_actor, steamodded, reordered), "", 1.0, None, None
                 if plan:
                     if any(not c.startswith("move_") for c in plan):
                         reordered = False
@@ -608,12 +643,28 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
                     decisions += 1
                     if decisions > pilot.cfg["max_steps"]:  # a game this long ends in training too
                         return "stopped: too many decisions"
-                    with heard(client):
-                        d = pilot.decide()
+                    try:
+                        with heard(client):
+                            d = actor.decide()
+                    except (MemoryError, RuntimeError, OSError) as err:
+                        if actor is not pilot or pilot.search != "deep" or not shop_play.no_memory(err):
+                            raise
+                        # No commands have been sent. Retry through the normal router on the same board.
+                        pilot.best.close()
+                        pilot.start_failed = isinstance(err, shop_play.TeamStartError)
+                        pilot.deep_fallback = "medium" if pilot.start_failed else "none"
+                        pilot.settle()
+                        if link:
+                            link.invalidate()
+                        decisions -= 1
+                        message = pilot.notice()["notice"]
+                        print(message, flush=True)
+                        log.write(search=pilot.search, notice=message)
+                        continue
                     if d is None:
                         return "stopped: the policy has no legal action"
                     name, plan, prob = d
-                    why, found = pilot.guarded, pilot.searched
+                    if actor is pilot: why, found = pilot.guarded, pilot.searched
                     if found:
                         print(f"[{run['seed']}] search at ante {sim.ante}: {search_text(found)}", flush=True)
                         log.write(d=decisions, search=found)
@@ -621,7 +672,11 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
                         print(f"[{run['seed']}] guard at ante {sim.ante}: {guard_text(why)}", flush=True)
                         log.write(d=decisions, guard=why)
                     reordered = name == "REORDER_JOKERS"
-                plan = cards.codes(sim, arranged, plan)
+                if link: link.remember(pilot, arranged, plan)
+                # Arrangement translates up to and including the first non-move.
+                tail = plan[1:] if link and actor is link and plan and plan[0].startswith("sell_joker ") else []
+                plan = cards.codes(sim, arranged, plan) + tail
+                if not plan and link: link.done(True)
                 think = time.perf_counter() - t0
                 if not plan:  # it only moved cards
                     expected = None
@@ -660,6 +715,7 @@ def play_run(client, env, run: dict, pilot: Pilot, log: RunLog) -> str | None:
                 log.write(stop=str(e), state=env.state_json())
                 return "stopped: the game refused the bot's action"
             plan.pop(0)
+            if not plan and link: link.done(True)
             log.write(d=decisions, ante=sim.ante, round=sim.round, state=sim.phase, act=name or "FREE", code=code,
                       p=round(prob, 4), dollars=sim.dollars, chips=sim.chips, need=sim.blind_chips,
                       t=round(time.time(), 2), think=round(think, 3))
@@ -891,16 +947,11 @@ def main(argv=None) -> None:
     ap.add_argument("--device", default="cpu", help="cpu, cuda, ...")
     ap.add_argument("--threads", type=int, default=4, help="CPU threads of the network")
     ap.add_argument("--guard", choices=GUARDS, default="odds", help="the last-hand guard, or none")
-    ap.add_argument("--search", choices=SEARCHES, default="none", help="`blind`: the search inside a blind; `all`: the "
-                    "stronger and slower one everywhere (also shops, packs, the choice of a blind; docs/03 section 55); "
-                    "`key`: that one, only while the run is not safe yet (section 70); until the player chooses another in "
-                    "the run's options menu")
+    ap.add_argument("--search", choices=SEARCHES, default="none", help="No search, light (5s), medium (20s), deep (experimental, not recommended for everyday play)")
     ap.add_argument("--head", default="", help="the win head of the first checkpoint (ours/win_leaf.py), which "
                     "the searches `all` and `key` need, also to be chosen in the game")
-    ap.add_argument("--deep", default="", metavar="FILE", help="the options of the search `deep`, as those of `best`: stronger and many times slower")
-    ap.add_argument("--best", default="", metavar="FILE", help="the options of the search `best`, which decides as the simulator's strongest "
-                    "games (ours/strongest.py), also to be chosen in the game")
-    ap.add_argument("--sure", default="", metavar="X[,Y,Z]", help="--search all: no search where the policy's choice alone wins the "
+    ap.add_argument("--deep", default="", metavar="FILE", help="Experimental deep-search options")
+    ap.add_argument("--sure", default="", metavar="X[,Y,Z]", help="Outside blinds, skip search where the policy's choice alone wins the "
                     "run with chance X or more, as in ours/shop_play.py (docs/03 section 70)")
     ap.add_argument("--int8", type=int, default=0, help="--search all: 1: its worlds' network in 8-bit integers (ours/int8.py)")
     ap.add_argument("--rich", type=int, default=0, help="--search all: inside a blind it compares all plays that beat it for "

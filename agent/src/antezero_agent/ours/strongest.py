@@ -104,12 +104,8 @@ class Strongest:
                     env.loaded = SP.Loaded(loaded)
                     return SP.search(env, _single_inputs(env, torch.device("cpu")), seed, t, -1, n)
             except (MemoryError, OSError, RuntimeError) as e:
-                had = self.procs   # (not `n`: the search counts in that one, and goes on with it)
                 self.close()
-                if had == 1 or not SP.no_memory(e):
-                    raise
-                self.procs, self.count = had // 2, time.monotonic() + 600   # (not at once as many again)
-                print(f"the search ended ({str(e) or type(e).__name__}); {self.procs} processes go on", flush=True)
+                raise
 
     def close(self):
         """Ends the processes; the next question starts them anew, as many as it should have."""

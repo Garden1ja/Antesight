@@ -4,11 +4,13 @@
 
 OUT is a new folder, itself a mod: it goes into the game's Mods folder. Zip it to publish it.
 PYTHON: a portable Python with torch, numpy, httpx, pyyaml and the simulator (antezero_sim.pyd, built from sim/py); made from python.org's and PyPI's files.
-MODELS: the networks that run.py and models/everywhere.txt name. GAMES: the recorded runs that run.py replays.
+MODELS: the networks that run.py and models/deep.txt name. GAMES: the recorded runs that run.py replays.
 Use --sim PATH to replace an older runtime extension with the current build of sim/py.
 With --base-models, reuse the packaged search files from a verified previous release unchanged.
+Use Rust on Windows x64 to build the two CPU helpers. Supply models/fa3/average.pt from the release.
 The program and the mod are those of the repository this file is in. Nothing of the game's own files and nothing of others' mods is ever copied."""
 import argparse
+import subprocess
 import hashlib
 import re
 import shlex
@@ -20,7 +22,7 @@ import torch
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-OURS = {"antezero_agent", "antezero_bridge"}   # (put in anew from the repository)
+OURS = {"antezero_agent", "antezero_bridge", "live465", "fa3"}   # (put in anew from the repository)
 PERSONAL = re.compile(rb"/scratch/\w+|[A-Z]:[\\/]+Users[\\/]+\w+|" + re.escape(Path.home().name).encode(), re.I)   # paths and the account of the computer
 SOLO = "w17r0/ckpts/ckpt_final.pt"
 # These four unchanged wheel files in the previous Windows package mention build
@@ -57,7 +59,6 @@ def main():
     ap.add_argument("--base-models", type=Path, help="models directory of the previous Windows package (search only)")
     ap.add_argument("--search-w17r0", action="store_true", help="experimental: use w17r0 for --small and --voter in both searches")
     ap.add_argument("--games", required=True)
-    ap.add_argument("--everywhere", default=str(ROOT / "models" / "everywhere.txt"), help="the options of the search everywhere")
     ap.add_argument("--deep", default=str(ROOT / "models" / "deep.txt"), help="the options of the deep search (\"\": a package without it)")
     a = ap.parse_args()
     out, models = Path(a.out), Path(a.models)
@@ -80,6 +81,25 @@ def main():
 
     nets = out / "models"
     nets.mkdir()
+    for name in ("fa3", "live465"):
+        tree(ROOT / "agent" / "src" / name, site / name)
+    target = site / "live465"
+    module = target / "ranking.py"
+    content = module.read_text(encoding="utf8")
+    for name, previous in (("ranking560", "81ad554d0762327d4b01b6ff88a7cc7bf05f1b0728f2b1f9071060a66da391e3"),
+                           ("blind678", "8a98c28297647fe8de014dcf3718df2c6b7f28e572c9d80e668f934594202147")):
+        dll = target / (name + ".dll")
+        subprocess.run(["rustc", "--edition", "2021", "--crate-type=cdylib", "-C",
+                        "opt-level=3" if name == "blind678" else "opt-level=2", "-C", "panic=abort",
+                        "-C", "codegen-units=1", "-C", "strip=symbols", str(ROOT / "agent" / "native" / (name + ".rs")),
+                        "-o", str(dll)], check=True)
+        content = content.replace(previous, hashlib.sha256(dll.read_bytes()).hexdigest())
+    module.write_text(content, encoding="utf8", newline=chr(10))
+    weights = models / "fa3" / "average.pt"
+    if hashlib.sha256(weights.read_bytes()).hexdigest() != "d35484d52ef8cbf26aa92a1b281773bbb4d589e148e44bfb991f61d3899446c9":
+        ap.error("Expected the 1.0.5 fa3 checkpoint")
+    (nets / "fa3").mkdir()
+    shutil.copy2(weights, nets / "fa3" / "average.pt")
 
     def add(name):
         """A network with the config.json of its run, or a win head; without the paths of the computers they were made on."""
@@ -110,7 +130,7 @@ def main():
     torch.save({key: d[key] for key in ("model", "config")}, nets / advisor)
     fit = "w17r0/cb-r1_a2.fit.npz"
     shutil.copy2(models / fit, nets / fit)
-    for level, options in (("everywhere", a.everywhere), ("deep", a.deep)):
+    for level, options in (("deep", a.deep),):
         if options:
             text = search_options(Path(options).read_text(encoding="utf-8"), a.search_w17r0)
             for line in text.splitlines():

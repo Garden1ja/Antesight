@@ -1,4 +1,4 @@
-# The deep search: stronger than the search everywhere and many times slower. Read by antezero_agent.bot --deep (ours/strongest.py).
+# Experimental deep search. Not recommended for everyday play.
 s1/ckpts/ckpt_final.pt --head heads155/head_s1m.pt
 --int8 1 --bf16 0 --know 1 --inner 2 --k1 32 --k2 96 --z 0 --gain 0 --gain-in 0.00001 --rich 160 --use 1 --alts-in 8 --pmin-in 0.002 --add verbs,most,plan
 --more SELECT_BLIND,SKIP_BLIND,REROLL,OPEN,END_SHOP,BUY,BUY_USE,REDEEM,PICK,SKIP_PACK,USE_CONS

@@ -1335,6 +1335,10 @@ def _teammate(pipe, ckpt, head, a):
     Helpers.serve(pipe)
 
 
+class TeamStartError(MemoryError):
+    """A worker exited before signalling readiness."""
+
+
 class Team(Helpers):
     """`Helpers` that are started, not forked, and load the networks themselves: for the in-game bot, on Windows too."""
 
@@ -1342,18 +1346,24 @@ class Team(Helpers):
         self.pipes, self.procs, self.kept, ctx = [], [], Kept(""), mp.get_context("spawn")
         if getattr(a, "int8", 0):
             os.environ["AZ_INT8"] = engine()   # (the same one in every process)
-        for _ in range(n):
-            mine, its = ctx.Pipe()
-            self.procs.append(ctx.Process(target=_teammate, args=(its, ckpt, head, a), daemon=True))
-            self.procs[-1].start()
-            its.close()
-            self.pipes.append(mine)
         try:
-            for pipe in self.pipes:
-                pipe.recv()   # (it is ready)
-        except (EOFError, OSError):
+            for _ in range(n):
+                mine, its = ctx.Pipe()
+                self.pipes.append(mine)
+                try:
+                    child = ctx.Process(target=_teammate, args=(its, ckpt, head, a), daemon=True)
+                    child.start()
+                    self.procs.append(child)
+                finally:
+                    its.close()
+            for pipe, child in zip(self.pipes, self.procs):
+                ready = mp.connection.wait([pipe, child.sentinel], timeout=180)
+                if pipe not in ready or not child.is_alive():
+                    raise TeamStartError("deep worker did not start")
+                pipe.recv()
+        except (EOFError, OSError, MemoryError) as exc:
             self.close()
-            raise MemoryError("a process of the search did not start") from None
+            raise TeamStartError("deep worker did not start") from exc
 
     def do(self, jobs):
         try:

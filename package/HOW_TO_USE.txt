@@ -1,4 +1,7 @@
-Antesight 1.0.4
+Antesight 1.0.5
+
+Auto-play on Blue Deck at Gold Stake has a new network. Try Light search for everyday play.
+
 A reinforcement learning model for Balatro that recommends actions in the game or plays the run for you.
 
 Requirements: Windows 10 or 11 (64-bit) and the Steam version of Balatro 1.0.1o. Python is included, and no
@@ -31,20 +34,16 @@ Press Esc during a run. Antesight is at the bottom of the menu.
    Outside blinds   gives advice only in shops, booster packs and blind selection, not while you play hands
    Auto-play        the model plays the run; choose "Off" to take over again
 
-The search mode can be changed at any time; the change takes effect after the step being calculated:
+You can switch modes in the run menu. The change takes effect after the current decision. The bot checks the item and its price before completing a planned purchase.
 
-                 Win rate (Blue Deck, Gold Stake)               Time
-   No search     89.50% (131,072 runs, longest streak 77)        instant
-   Key moments   91.9% (8,192 runs, longest streak 86)          searches only while the win is not yet secure, then about 2 seconds on average
-   Everywhere    95.9% (4,096 runs, longest streak 99)          about 1–4 seconds per decision on average
-   Deep          97.4% (1,024 runs, longest streak 144)          1–2 minutes per decision on average, up to about 7 minutes
+   No search    Direct choice with the shortest wait
+   Light search        About 5 seconds of search budget per decision, for everyday play
+   Search       About 20 seconds of search budget per decision
+   Experimental deep search    Not recommended for everyday play. A run may take hours.
 
-The table shows Auto-play in the simulator. Standard errors in table order are about 0.08, 0.30, 0.31 and 0.50 percentage points.
-The table uses results from before a fix in 1.0.4. In earlier builds, the order of matching cards in the draw pile could affect the score estimate. The full evaluation has yet to be repeated with the fix.
-Version 1.0.4 updates No search in Auto-play. Advice still uses the previous network and may suggest different actions.
-Deep was measured with the 1.0.0 settings. Since 1.0.1 it does less work when the hand has more than 10 cards.
-Search times were measured on a CPU with 8 cores and 16 threads (AMD Ryzen 7 8845H). The first use needs about half a minute to load, on a hard disk possibly minutes.
-A run with deep search usually takes several hours. In the advice modes, search is used only inside blinds, so it has no effect in Outside blinds mode.
+In Auto-play on Blue Deck at Gold Stake, No search, Light search and Search use fa3. With a face-down hand the bot keeps completed comparisons.
+If none finishes in time, it uses its first choice. Some decisions may run over budget. Loading, animation and scheduling may add to the wait.
+Advice keeps the previous policy. Search in advice modes applies only inside blinds.
 By default, the run stops counting toward your profile once the model takes over. This can be changed in Mods > Antesight > Config.
 
 
@@ -58,12 +57,7 @@ They begin when the game is at the main menu and stop when the console window or
 
 4. Memory use
 
-   About 1.3 GB without search. Search starts several processes, two fewer than the CPU has threads (at least 1 and at most 61). Each uses about 0.55 GB (Key moments),
-   0.75 GB (Everywhere) or 1.2 GB (Deep). If memory is short, the program starts fewer processes and each decision takes longer;
-   it starts more once memory is free again.
-   If even one process cannot start, it uses a lower search level, says so at the top of the game, and tries again
-   after about 10 minutes or when you choose another level.
-   With 8 GB of memory, we recommend No search.
+   Deep search uses extra worker processes. If memory is low before deep search starts, the bot uses Search. If memory runs out during a decision, it retries that move with No search. A message shows the active mode. You can switch again manually. On an 8 GB PC, choose No search.
 
 
 5. Troubleshooting
@@ -71,7 +65,7 @@ They begin when the game is at the main menu and stop when the console window or
    - Antesight is missing from the menu: Lovely or Steamodded is not installed correctly. Run 1-install.bat to see the result of the check.
    - The program does not start, or stops: the reason is in the logs folder in the Antesight folder, and in the window named Antesight bot
      in the taskbar.
-   - "The program is missing": you downloaded the source code. Download Antesight-1.0.4-windows.zip from
+   - "The program is missing": you downloaded the source code. Download Antesight-1.0.5-windows.zip from
      https://github.com/Garden1ja/Antesight/releases.
    - Only version 1.0.1o of the game is supported. With another version, the program may stop or give wrong advice.
    - To uninstall, delete the Antesight folder in the Mods folder.
@@ -81,8 +75,7 @@ They begin when the game is at the main menu and stop when the console window or
 
 6. License
 
-   The program code is based on the open-source project AnteZero by namecallfilter (MIT License, see the licenses folder).
+   The code uses the MIT License. See the licenses folder for copyright and third-party notices.
    The model weights, calibration parameters and included game records are covered by a separate license (MODEL_LICENSE.md): personal use, research, evaluation and content creation are
-   permitted. Without permission, you may not publish the model under another name, redistribute it on other platforms, or use it to
-   distill, imitate or initialize other models.
+   permitted. You may name your project freely and distribute the model free of charge on any platform, alone or with a free bot or mod. Keep the model license and attribution, credit and link to Antesight, describe model changes and do not imply official endorsement. Paid use or training other models (including distillation, imitation and initialisation) still requires prior written permission.
    Antesight is an unofficial project and is not affiliated with LocalThunk or Playstack.
