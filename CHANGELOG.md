@@ -1,3 +1,15 @@
+# Antesight 1.0.5.1
+
+修复了蓝色牌组、金注自动打牌时，“搜索”档在只有一种合法出牌方式的局面下可能停止的问题。现在会直接执行唯一可用的动作。模型和各档思考时间保持不变。
+
+**更新方法**　关闭游戏，下载并完整解压 `Antesight-1.0.5.1-windows.zip`，再运行新文件夹里的 `1-install.bat`。请勿下载 GitHub 自动生成的源码压缩包来安装游戏模组。
+
+## English
+
+Fixed an issue that could stop Auto-play in Search mode on Blue Deck at Gold Stake when only one legal play remained. The bot now takes that move directly. Models and time budgets are unchanged.
+
+**To update**, close the game, download and fully extract `Antesight-1.0.5.1-windows.zip`, then run `1-install.bat` from the new folder. The source archives do not include the playable mod with its models.
+
 # Antesight 1.0.5
 
 下载 **Antesight-1.0.5-windows.zip**，关闭游戏，完整解压后运行 `1-install.bat`。源码压缩包不含模型。

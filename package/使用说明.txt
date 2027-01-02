@@ -1,4 +1,4 @@
-Antesight 1.0.5
+Antesight 1.0.5.1
 
 蓝色牌组、金注的自动打牌已换用新版网络。日常建议先试轻度搜索。
 
@@ -64,7 +64,7 @@ Antesight 1.0.5
 
    - 菜单中没有 Antesight：Lovely 或 Steamodded 未正确安装。运行 1-install.bat 查看检查结果。
    - 程序没有启动或中途停下：原因记录在 Antesight 文件夹内的 logs 文件夹中，也显示在任务栏里名为 Antesight bot 的窗口中。
-   - 提示缺少运行程序：下载的是源码。请从 https://github.com/Garden1ja/Antesight/releases 下载 Antesight-1.0.5-windows.zip。
+   - 提示缺少运行程序：下载的是源码。请从 https://github.com/Garden1ja/Antesight/releases 下载 Antesight-1.0.5.1-windows.zip。
    - 仅支持游戏版本 1.0.1o，其他版本可能会停下或给出错误的建议。
    - 卸载：删除 Mods 目录中的 Antesight 文件夹。
    - 每局的运行记录保存在 logs 文件夹中。

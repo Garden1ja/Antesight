@@ -29,7 +29,7 @@ Simulator results for Blue Deck on Gold Stake. Times are averages for a complete
 
 Try Light search for everyday play. Choose No search for immediate decisions or Search for more thinking time. Light search and Search budget about 5 and 20 seconds per decision respectively. Some decisions may take longer. Loading and animations take additional time. **Experimental deep search is not recommended for everyday play.** A run can take hours.
 
-[Changes in 1.0.5](CHANGELOG.md)
+[Changes in 1.0.5.1](CHANGELOG.md)
 
 ## Installation
 
@@ -42,7 +42,7 @@ Try Light search for everyday play. Choose No search for immediate decisions or 
 1. Install the mod loaders:
    - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases): Download `lovely-x86_64-pc-windows-msvc.zip` and extract `winmm.dll` into the folder that contains `Balatro.exe` (in Steam, right-click the game and choose "Manage", "Browse local files"). If you are upgrading from Lovely 0.9.0 or earlier, delete `version.dll` first. If security software blocks the file, check the download source and the quarantine log.
    - [Steamodded](https://github.com/Steamodded/smods/releases): Download "Source code (zip)" of the latest release and unzip it. Move the folder that directly contains `version.lua` into `%AppData%\Balatro\Mods` (paste this path into the address bar of File Explorer). Create the `Mods` folder if it does not exist.
-2. Download `Antesight-1.0.5-windows.zip` from the [Releases](https://github.com/Garden1ja/Antesight/releases) page, unzip it completely, and place the `Antesight` folder in `%AppData%\Balatro\Mods`. Alternatively, run `1-install.bat` in the unzipped `Antesight` folder. It checks for Lovely and Steamodded, then copies the files.
+2. Download `Antesight-1.0.5.1-windows.zip` from the [Releases](https://github.com/Garden1ja/Antesight/releases) page, unzip it completely, and place the `Antesight` folder in `%AppData%\Balatro\Mods`. Alternatively, run `1-install.bat` in the unzipped `Antesight` folder. It checks for Lovely and Steamodded, then copies the files.
    - Do not use "Download ZIP" in the Code menu: it contains neither the program nor the model.
    - The package is not digitally signed. If Windows shows "Windows protected your PC", first compare the file with the SHA-256 on the Releases page (run `certutil -hashfile FILE.zip SHA256` in a command window), then choose "More info" and "Run anyway".
    - If Smart App Control is on in Windows 11, it blocks unsigned programs and has no exceptions, so Antesight may not run. You can see whether it is on under Windows Security, "App & browser control". Whether to turn it off is up to you.

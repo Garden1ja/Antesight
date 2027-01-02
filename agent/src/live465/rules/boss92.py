@@ -74,7 +74,10 @@ def screen(seen, v, t, top, z, rows, k):
     p = int(v['place'][0])
     assert z['place'] == p
     names = dict(t.deeds()[0][0])
-    assert len(names) >= 2
+    if not names:
+        raise ValueError('boss screen has no legal move')
+    if len(names) == 1:
+        return (None, names)
     play = any((x.startswith(('play ', 'discard ')) for x in names.values()))
     prior = [round(float(r['extra']['final']), 7) for r in rows[max(0, k - 3):k]]
     state = classify(seen, p, float(z['final']), float(z['survive']), top, prior, play)
@@ -117,6 +120,10 @@ def decide(d, net, t, v, first, i, k, base, z, rows, seen, blocked):
         return (None, base)
     prob = first[0].float().softmax(-1)[0].cpu().numpy()
     gate, names = screen(seen, v, t, float(prob.max()), z, rows, k)
+    if gate is None:
+        if names is None or base not in names:
+            raise ValueError('illegal forced boss move')
+        return (None, base)
     q = dict(gate=gate, report=None)
     if gate['active'] and (not blocked):
         q['report'] = compare(d, net, t, i, k, base, names, prob, gate['kind'])

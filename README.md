@@ -29,7 +29,7 @@ Antesight 是用于《小丑牌》的强化学习模型，主要面向蓝色牌�
 
 日常可先用轻度搜索。想立即出牌选不搜索，愿意多等一会儿选“搜索”。轻度搜索和“搜索”每步搜索预算分别约为 5 秒和 20 秒。个别步骤可能超时，加载和动画另计。**实验性深度搜索不推荐日常使用**，一局可能需要数小时。
 
-[1.0.5 更新说明](CHANGELOG.md)
+[1.0.5.1 更新说明](CHANGELOG.md)
 
 ## 安装
 
@@ -42,7 +42,7 @@ Antesight 是用于《小丑牌》的强化学习模型，主要面向蓝色牌�
 1. 安装模组加载环境：
    - [Lovely](https://github.com/ethangreen-dev/lovely-injector/releases)：下载 `lovely-x86_64-pc-windows-msvc.zip`，将其中的 `winmm.dll` 置于 `Balatro.exe` 所在目录（在 Steam 中右键游戏，选择“管理”→“浏览本地文件”）。从 0.9.0 或更早版本升级时，须先删除旧的 `version.dll`。如果安全软件拦截了文件，请核对下载来源和隔离记录。
    - [Steamodded](https://github.com/Steamodded/smods/releases)：下载最新版本的 Source code (zip) 并解压，将直接包含 `version.lua` 的那一层文件夹置于 `%AppData%\Balatro\Mods`（将此路径粘贴到资源管理器的地址栏即可打开）。没有 `Mods` 文件夹时请新建。
-2. 在 [Releases](https://github.com/Garden1ja/Antesight/releases) 页面下载 `Antesight-1.0.5-windows.zip` 并完整解压，将 `Antesight` 文件夹置于 `%AppData%\Balatro\Mods`。也可运行其中的 `1-install.bat`，该脚本会检查上述依赖并完成复制。
+2. 在 [Releases](https://github.com/Garden1ja/Antesight/releases) 页面下载 `Antesight-1.0.5.1-windows.zip` 并完整解压，将 `Antesight` 文件夹置于 `%AppData%\Balatro\Mods`。也可运行其中的 `1-install.bat`，该脚本会检查上述依赖并完成复制。
    - 请勿使用 Code 菜单中的 Download ZIP：其中不含运行程序与模型。
    - 安装包未作数字签名。Windows 提示“已保护你的电脑”时，请先核对 Releases 页面给出的 SHA-256（在压缩包所在文件夹打开命令行，运行 `certutil -hashfile 压缩包文件名 SHA256`），再选择“更多信息”→“仍要运行”。
    - Windows 11 开启“智能应用控制”时，会拦截未签名的程序，且无法单独放行，此时本程序可能无法运行。可在“Windows 安全中心”→“应用和浏览器控制”中查看是否开启；是否关闭请自行决定。
