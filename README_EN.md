@@ -10,17 +10,20 @@ The mod recommends an action at each decision or plays the run for you. It runs 
 
 **223 consecutive wins** on Blue Deck, Gold Stake, without save-scumming, in a pre-screened range of seeds. See [below](#how-the-223-win-streak-was-obtained) for details.
 
-Blue Deck, Gold Stake simulator results. No search uses an earlier large sample. Both timed modes played the same 256 consecutive starts without seed screening.
+Simulator results for Blue Deck on Gold Stake. Times are averages for a complete run and exclude game animations.
 
-| Auto-play mode | Win rate | Runs | Sampling uncertainty |
-|---|---:|---:|---|
-| No search | 93.76% | 65,536 | Standard error about 0.09 percentage points |
-| Light search | 95.70% | 256 | 95% interval 92.47%–97.58% |
-| Search | 97.27% | 256 | 95% interval 94.46%–98.67% |
+| Auto-play mode | Win rate | Runs | Mean time per run | Sampling uncertainty |
+|---|---:|---:|---:|---|
+| No search | 93.76% | 65,536 | About 28 s | Standard error about 0.09 percentage points |
+| Light search | 95.70% | 256 | 2.86 min | 95% interval 92.47%–97.58% |
+| Search | 97.27% | 256 | 9.54 min | 95% interval 94.46%–98.67% |
+| Experimental deep search (historical) | 97.4% | 1,024 | About 2.5 h | Standard error about 0.50 percentage points |
 
-Search won 249 runs and Light search won 245. Of the 12 starts where the outcomes differed, Search won eight and Light search won four. The sample is too small to establish which mode is stronger.
+**Timed comparison** — Light search and Search played the same 256 consecutive starts without seed screening in the timed evaluation build. They won 245 and 249 runs respectively. Of the 12 starts where the outcomes differed, Search won eight and Light search won four. The sample is too small to establish which mode is stronger.
 
-These results are from the timed evaluation build. The final Windows package has not had a separate full-run evaluation. Hardware affects how many simulations fit into the time budget.
+**Timing** — The No search win rate comes from an earlier large sample. We timed eight separate runs, including short runs, on one thread of a Core Ultra 5 225H. Times for Light search and Search come from the paired evaluation above. A few slow runs raised the averages. Median times were 1.51 and 4.04 minutes respectively. Hardware varied across tests, so use these times as a guide.
+
+**Experimental deep search** — The historical test used the 1.0.0 settings and four CPU cores per run. Later versions reduced computation for hands larger than ten cards, and 1.0.4 corrected a deck score estimate. The historical test also used different starts, so it cannot establish whether deep search outperforms the timed modes.
 
 ## Choosing a mode
 
